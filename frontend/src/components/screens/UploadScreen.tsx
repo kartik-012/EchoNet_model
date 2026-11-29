@@ -280,3 +280,5 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
     </div>
   );
 };
+
+// Video stream dropzone validation ready.
