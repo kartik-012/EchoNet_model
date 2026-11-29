@@ -551,3 +551,5 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     </section>
   );
 };
+
+// Diagnostic telemetry dashboard ready.
