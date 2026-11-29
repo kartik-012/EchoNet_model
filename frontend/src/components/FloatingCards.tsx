@@ -150,3 +150,5 @@ export const FloatingCards: React.FC<FloatingCardsProps> = ({ visible = true }) 
     </div>
   );
 };
+
+// Telemetry overlay cards synchronized.
