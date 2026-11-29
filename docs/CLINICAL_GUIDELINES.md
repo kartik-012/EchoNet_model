@@ -31,3 +31,5 @@ Where:
 - **ESV (End-Systolic Volume):** Blood volume at maximum contraction (normative: $22 - 58\text{ mL}$).
 
 <!-- Clinical guidelines aligned with ASE/EACVI recommendations -->
+
+<!-- Biplane Simpson volume reference verified -->
