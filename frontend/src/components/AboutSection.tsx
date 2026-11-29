@@ -135,3 +135,5 @@ export const AboutSection: React.FC = () => {
     </section>
   );
 };
+
+// Clinical context section layout ready.
