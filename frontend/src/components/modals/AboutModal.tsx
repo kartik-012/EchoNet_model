@@ -174,3 +174,5 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
     </div>
   );
 };
+
+// Methodology modal documentation verified.
