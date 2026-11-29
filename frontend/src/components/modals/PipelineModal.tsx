@@ -156,3 +156,5 @@ export const PipelineModal: React.FC<PipelineModalProps> = ({ isOpen, onClose })
     </div>
   );
 };
+
+// Dual-engine pipeline modal details verified.
