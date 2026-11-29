@@ -102,3 +102,5 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     </div>
   );
 };
+
+// Workstation start screen initialized.
