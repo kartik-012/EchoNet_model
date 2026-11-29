@@ -176,3 +176,5 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({
     </div>
   );
 };
+
+// Initial PACS intro transition configured.
