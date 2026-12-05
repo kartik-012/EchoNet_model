@@ -522,3 +522,5 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     </div>
   );
 };
+
+// PACS clinical review screen layout verified.
