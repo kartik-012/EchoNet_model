@@ -239,3 +239,5 @@ export const ProcessingScreen: React.FC<ProcessingScreenProps> = ({
     </div>
   );
 };
+
+// Real-time inference progress stepper verified.
