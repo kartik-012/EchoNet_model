@@ -219,3 +219,5 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
     </group>
   );
 };
+
+// Cardiac cycle particle beat uniform synchronized.
