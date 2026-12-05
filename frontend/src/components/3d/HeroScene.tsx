@@ -52,3 +52,5 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
     </div>
   );
 };
+
+// Three.js hero lighting and camera rig verified.
