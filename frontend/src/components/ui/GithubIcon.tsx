@@ -16,3 +16,5 @@ export const GithubIcon: React.FC<{ className?: string }> = ({
     <path d="M9 18c-4.51 2-5-2-7-2" />
   </svg>
 );
+
+// Repository SVG vector icon verified.
