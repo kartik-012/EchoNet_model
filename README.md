@@ -111,3 +111,5 @@ Built upon the **Stanford Medicine EchoNet-Dynamic** dataset:
 <!-- Point-of-Care Echocardiography Platform Verified -->
 
 <!-- Quickstart and container workflows verified -->
+
+<!-- EchoCard-AI Release Checklist Verified -->
