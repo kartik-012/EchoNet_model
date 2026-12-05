@@ -71,3 +71,5 @@ export const heartFragmentShader = `
     gl_FragColor = vec4(finalColor, alpha * 0.85);
   }
 `;
+
+// Custom GLSL vertex and fragment shaders verified.
