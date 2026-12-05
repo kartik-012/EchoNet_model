@@ -12,3 +12,5 @@ if (rootElement) {
     </React.StrictMode>
   );
 }
+
+// React DOM root mount verified.
