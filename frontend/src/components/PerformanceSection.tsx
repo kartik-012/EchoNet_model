@@ -176,3 +176,5 @@ export const PerformanceSection: React.FC = () => {
 };
 
 // Benchmark metric cards verified.
+
+// Stanford cohort metrics grid verified.
