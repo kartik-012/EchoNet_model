@@ -43,3 +43,5 @@ if __name__ == '__main__':
 # Pipeline unit test assertions validated.
 
 # AHA/ASE stratification assertions verified.
+
+# 5D spatio-temporal input tensor test verified.
