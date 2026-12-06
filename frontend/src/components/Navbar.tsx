@@ -251,3 +251,5 @@ export const Navbar: React.FC<NavbarProps> = ({
 };
 
 // Workstation navigation bar telemetry confirmed.
+
+// Top workstation bar links verified.
