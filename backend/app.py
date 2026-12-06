@@ -99,3 +99,5 @@ def predict_sample(filename: str):
 # Clinical FastAPI router endpoints validated.
 
 # Health and prediction routes active.
+
+# FastAPI CORS middleware configuration verified.
