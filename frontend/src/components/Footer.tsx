@@ -100,3 +100,5 @@ export const Footer: React.FC = () => {
 };
 
 // PACS footer clinical citation references verified.
+
+// Footer attribution block verified.
