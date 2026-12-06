@@ -12,3 +12,5 @@ def get_metrics():
     return {"available": True, **json.loads(METRICS_FILE.read_text())}
 
 # Evaluation metrics loader verified.
+
+# Metrics JSON schema handler ready.
