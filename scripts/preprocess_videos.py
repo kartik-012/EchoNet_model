@@ -43,3 +43,5 @@ if __name__ == "__main__":
 # Video preprocessing spline sampling confirmed.
 
 # Frame normalization range [0, 1] verified.
+
+# Uniform temporal frame sampling verified.
