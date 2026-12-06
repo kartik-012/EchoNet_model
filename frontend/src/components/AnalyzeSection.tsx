@@ -379,3 +379,5 @@ export const AnalyzeSection: React.FC<AnalyzeSectionProps> = ({
 };
 
 // Echocardiogram upload and stream staging ready.
+
+// Echocardiogram stream analyzer ready.
