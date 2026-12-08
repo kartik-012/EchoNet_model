@@ -282,3 +282,5 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
 };
 
 // Video stream dropzone validation ready.
+
+// Ultrasound file format validator verified.
