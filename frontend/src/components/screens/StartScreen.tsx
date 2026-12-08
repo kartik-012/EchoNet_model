@@ -104,3 +104,5 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 };
 
 // Workstation start screen initialized.
+
+// Triage session entry controls verified.
