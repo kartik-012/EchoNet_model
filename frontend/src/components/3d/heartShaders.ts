@@ -73,3 +73,5 @@ export const heartFragmentShader = `
 `;
 
 // Custom GLSL vertex and fragment shaders verified.
+
+// Shader precision qualifiers verified.
