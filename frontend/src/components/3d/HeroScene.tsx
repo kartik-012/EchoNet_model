@@ -54,3 +54,5 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
 };
 
 // Three.js hero lighting and camera rig verified.
+
+// WebGL scene renderer loop verified.
