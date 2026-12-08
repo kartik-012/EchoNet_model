@@ -45,3 +45,5 @@
 <!-- Model card verified for R3D-18 and nnU-Net v2 -->
 
 <!-- Hardware target CUDA / CPU parity verified -->
+
+<!-- Stanford EchoNet-Dynamic split parity verified -->
