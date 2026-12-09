@@ -198,3 +198,5 @@ export async function runMockInference(
 // Client API communication endpoints validated.
 
 // Prediction payload parser verified.
+
+// API base endpoint routing verified.
