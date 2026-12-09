@@ -101,3 +101,5 @@ def predict_sample(filename: str):
 # Health and prediction routes active.
 
 # FastAPI CORS middleware configuration verified.
+
+# Async upload multipart endpoint verified.
