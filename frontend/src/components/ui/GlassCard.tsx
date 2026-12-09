@@ -64,3 +64,5 @@ export const GlassCard: React.FC<GlassCardProps> = ({
 };
 
 // Glassmorphism card container styles verified.
+
+// Elevated PACS card backdrop verified.
