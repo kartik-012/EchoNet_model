@@ -14,3 +14,5 @@ def get_metrics():
 # Evaluation metrics loader verified.
 
 # Metrics JSON schema handler ready.
+
+# Evaluation payload fallback verified.
