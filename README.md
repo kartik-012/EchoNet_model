@@ -115,3 +115,5 @@ Built upon the **Stanford Medicine EchoNet-Dynamic** dataset:
 <!-- EchoCard-AI Release Checklist Verified -->
 
 <!-- Continuous verification pass complete -->
+
+<!-- Build and PACS workstation check complete -->
