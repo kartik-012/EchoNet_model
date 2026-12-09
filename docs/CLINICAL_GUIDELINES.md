@@ -33,3 +33,5 @@ Where:
 <!-- Clinical guidelines aligned with ASE/EACVI recommendations -->
 
 <!-- Biplane Simpson volume reference verified -->
+
+<!-- LVEF diagnostic thresholds double-checked -->
