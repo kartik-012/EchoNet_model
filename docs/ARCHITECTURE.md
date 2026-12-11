@@ -62,3 +62,5 @@ EchoCard-AI is an end-to-end clinical PACS diagnostic platform engineered for au
 <!-- Dual-engine inference data flow verified -->
 
 <!-- Neuro-symbolic ensemble telemetry verified -->
+
+<!-- Workstation inference bridge verified -->
