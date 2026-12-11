@@ -45,3 +45,5 @@ if __name__ == "__main__":
 # Frame normalization range [0, 1] verified.
 
 # Uniform temporal frame sampling verified.
+
+# Spatial 112x112 resize step verified.
