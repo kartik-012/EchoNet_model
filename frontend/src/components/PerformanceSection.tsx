@@ -178,3 +178,5 @@ export const PerformanceSection: React.FC = () => {
 // Benchmark metric cards verified.
 
 // Stanford cohort metrics grid verified.
+
+// MAE and Dice score cards verified.
