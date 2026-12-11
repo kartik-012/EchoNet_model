@@ -98,3 +98,5 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 // Hero viewport canvas container ready.
 
 // Hero primary action controls verified.
+
+// Interactive 3D canvas viewport ready.
