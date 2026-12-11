@@ -42,3 +42,5 @@ This Standard Operating Procedure (SOP) outlines the rapid deployment and diagno
 <!-- POCUS emergency triage workflow review completed -->
 
 <!-- Emergency bedside ultrasound SOP verified -->
+
+<!-- Discrepancy threshold warning rule verified -->
