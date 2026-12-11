@@ -229,3 +229,5 @@ def compute_lvef(edv: float, esv: float, r3d_pred: float):
 // End-to-end inference pipeline steps verified.
 
 // Five-stage inference sequence verified.
+
+// Stage telemetry indicator ready.
