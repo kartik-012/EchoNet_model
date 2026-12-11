@@ -139,3 +139,5 @@ export const AboutSection: React.FC = () => {
 // Clinical context section layout ready.
 
 // Clinical motivation summary verified.
+
+// Echocardiography workflow summary ready.
