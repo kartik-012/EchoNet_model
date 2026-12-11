@@ -45,3 +45,5 @@ if __name__ == '__main__':
 # AHA/ASE stratification assertions verified.
 
 # 5D spatio-temporal input tensor test verified.
+
+# Simpson's Rule test tolerance confirmed.
