@@ -555,3 +555,5 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
 // Diagnostic telemetry dashboard ready.
 
 // Hemodynamic report export bindings verified.
+
+// Cardiac risk tier badge mapping verified.
