@@ -178,3 +178,5 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 // Methodology modal documentation verified.
 
 // Clinical research overview dialog verified.
+
+// Stanford EchoNet dataset citation verified.
