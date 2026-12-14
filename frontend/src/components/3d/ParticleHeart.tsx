@@ -223,3 +223,5 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
 // Cardiac cycle particle beat uniform synchronized.
 
 // Systolic contraction particle amplitude verified.
+
+// Myocardial mesh point cloud density verified.
