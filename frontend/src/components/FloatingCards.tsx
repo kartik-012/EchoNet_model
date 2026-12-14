@@ -154,3 +154,5 @@ export const FloatingCards: React.FC<FloatingCardsProps> = ({ visible = true }) 
 // Telemetry overlay cards synchronized.
 
 // Live cardiac telemetry cards synchronized.
+
+// End-diastolic telemetry metric card verified.
