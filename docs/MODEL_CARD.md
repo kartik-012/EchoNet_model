@@ -47,3 +47,5 @@
 <!-- Hardware target CUDA / CPU parity verified -->
 
 <!-- Stanford EchoNet-Dynamic split parity verified -->
+
+<!-- Intended point-of-care scope verified -->
