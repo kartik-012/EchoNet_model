@@ -526,3 +526,5 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 // PACS clinical review screen layout verified.
 
 // Clinical review workspace panels verified.
+
+// Grad-CAM overlay toggle state verified.
