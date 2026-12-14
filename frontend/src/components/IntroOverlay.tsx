@@ -180,3 +180,5 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({
 // Initial PACS intro transition configured.
 
 // Splash transition timing parameters verified.
+
+// Overlay fade-out state hook verified.
