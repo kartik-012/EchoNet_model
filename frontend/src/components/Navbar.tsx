@@ -1,14 +1,15 @@
 import React, { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Activity,
   BarChart2,
   Cpu,
   GraduationCap,
-  Sparkles,
   ChevronRight,
   Menu,
   X,
-  ArrowRight
+  ArrowRight,
+  Command,
 } from "lucide-react";
 import { GithubIcon } from "./ui/GithubIcon";
 
@@ -20,6 +21,7 @@ interface NavbarProps {
   onOpenValidation: () => void;
   onOpenPipeline: () => void;
   onOpenAbout: () => void;
+  onOpenCommandPalette?: () => void;
   hasResult?: boolean;
 }
 
@@ -29,7 +31,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenValidation,
   onOpenPipeline,
   onOpenAbout,
-  hasResult = true
+  onOpenCommandPalette,
+  hasResult = true,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -37,7 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: "start", number: "1", title: "Overview" },
     { id: "upload", number: "2", title: "Upload" },
     { id: "processing", number: "3", title: "Processing" },
-    { id: "dashboard", number: "4", title: "Clinical Report" }
+    { id: "dashboard", number: "4", title: "Clinical Report" },
   ];
 
   const getStepStatus = (stepId: ScreenId) => {
@@ -51,16 +54,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 h-16 border-b border-[rgba(255,255,255,0.08)] bg-[#050507]/95 backdrop-blur-[24px]">
+    <header className="no-print fixed top-0 left-0 right-0 z-40 h-16 border-b border-[rgba(255,255,255,0.08)] bg-[#050507]/90 backdrop-blur-[24px]">
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Wordmark */}
         <button
+          type="button"
           onClick={() => onNavigate("start")}
-          className="group flex items-center gap-2.5 text-left transition-transform hover:scale-[1.01] cursor-pointer"
+          className="group flex items-center gap-2.5 text-left transition-transform hover:scale-[1.01] active:scale-[0.98] cursor-pointer"
         >
-          <div className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(134,85,255,0.3)] bg-[rgba(134,85,255,0.08)] shadow-[0_0_15px_rgba(134,85,255,0.15)] transition-transform group-hover:scale-105">
-            <Activity className="h-4 w-4 text-[#8655FF]" />
-            <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#3DDC97]" />
+          <div className="relative flex size-9 items-center justify-center rounded-xl border border-[rgba(134,85,255,0.35)] bg-[rgba(134,85,255,0.1)] shadow-[0_0_16px_rgba(134,85,255,0.2)] transition-transform group-hover:scale-105">
+            <Activity className="size-4 text-[#8655FF]" />
+            <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[#3DDC97]" />
           </div>
           <div className="flex flex-col">
             <span className="text-[15px] font-medium tracking-tight text-[#F5F5F7]">
@@ -72,8 +76,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </button>
 
-        {/* Center 4-Step Clinical Breadcrumb Stepper */}
-        <nav className="hidden md:flex items-center gap-1 rounded-full border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] px-3 py-1.5 backdrop-blur-md">
+        {/* Center 4-Step Clinical Breadcrumb Stepper with Sliding Spring Pill */}
+        <nav
+          aria-label="Diagnostic Workflow Steps"
+          className="hidden md:flex items-center gap-1 rounded-full border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] px-2.5 py-1.5 backdrop-blur-md"
+        >
           {workflowSteps.map((step, idx) => {
             const status = getStepStatus(step.id);
             const isClickable =
@@ -85,173 +92,222 @@ export const Navbar: React.FC<NavbarProps> = ({
             return (
               <React.Fragment key={step.id}>
                 <button
+                  type="button"
                   disabled={!isClickable}
+                  aria-current={status === "active" ? "step" : undefined}
                   onClick={() => isClickable && onNavigate(step.id)}
-                  className={`flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-medium transition-all ${
+                  className={`relative flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
                     status === "active"
-                      ? "bg-[#8655FF]/20 text-white shadow-[0_0_12px_rgba(134,85,255,0.3)] border border-[#8655FF]/40"
+                      ? "text-white"
                       : status === "completed"
                       ? "text-[#A78BFA] hover:text-white cursor-pointer"
                       : "text-[#A1A1B0]/60 cursor-not-allowed"
                   }`}
                 >
+                  {status === "active" && (
+                    <motion.span
+                      layoutId="nav-active-step"
+                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                      className="absolute inset-0 rounded-full border border-[#8655FF]/50 bg-[#8655FF]/20 shadow-[0_0_14px_rgba(134,85,255,0.3)]"
+                    />
+                  )}
                   <span
-                    className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[10px] ${
+                    className={`relative z-10 flex size-4 items-center justify-center rounded-full font-mono text-[10px] ${
                       status === "active"
                         ? "bg-[#8655FF] text-white"
                         : status === "completed"
                         ? "bg-[#8655FF]/20 text-[#A78BFA]"
-                        : "bg-[rgba(255,255,255,0.05)] text-[#A1A1B0]/50"
+                        : "bg-[rgba(255,255,255,0.05)] text-[#A1A1B0]/60"
                     }`}
                   >
                     {step.number}
                   </span>
-                  <span>{step.title}</span>
+                  <span className="relative z-10">{step.title}</span>
                 </button>
                 {idx < workflowSteps.length - 1 && (
-                  <ChevronRight className="h-3 w-3 text-[rgba(255,255,255,0.2)]" />
+                  <ChevronRight className="size-3 text-[rgba(255,255,255,0.2)]" />
                 )}
               </React.Fragment>
             );
           })}
         </nav>
 
-        {/* Right Action Suite (Modals & Trigger) */}
-        <div className="hidden lg:flex items-center gap-3">
-          {/* Architecture Pipeline Modal Trigger */}
+        {/* Right Action Suite */}
+        <div className="hidden lg:flex items-center gap-2">
           <button
+            type="button"
             onClick={onOpenPipeline}
-            className="flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-3 py-1.5 text-[12px] text-[#A1A1B0] transition-colors hover:border-[rgba(255,255,255,0.2)] hover:text-[#F5F5F7] cursor-pointer"
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-3 text-[12px] text-[#A1A1B0] transition-all hover:border-[rgba(255,255,255,0.22)] hover:text-[#F5F5F7] active:scale-95 cursor-pointer"
           >
-            <Cpu className="h-3.5 w-3.5 text-[#7FD6FF]" />
+            <Cpu className="size-3.5 text-[#7FD6FF]" />
             <span>Architecture</span>
           </button>
 
-          {/* Statistical Validation Modal Trigger */}
           <button
+            type="button"
             onClick={onOpenValidation}
-            className="flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-3 py-1.5 text-[12px] text-[#A1A1B0] transition-colors hover:border-[rgba(255,255,255,0.2)] hover:text-[#F5F5F7] cursor-pointer"
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-3 text-[12px] text-[#A1A1B0] transition-all hover:border-[rgba(255,255,255,0.22)] hover:text-[#F5F5F7] active:scale-95 cursor-pointer"
           >
-            <BarChart2 className="h-3.5 w-3.5 text-[#3DDC97]" />
+            <BarChart2 className="size-3.5 text-[#3DDC97]" />
             <span>Validation</span>
           </button>
 
-          {/* Academic Team / About Trigger */}
           <button
+            type="button"
             onClick={onOpenAbout}
-            className="flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-3 py-1.5 text-[12px] text-[#A1A1B0] transition-colors hover:border-[rgba(255,255,255,0.2)] hover:text-[#F5F5F7] cursor-pointer"
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-3 text-[12px] text-[#A1A1B0] transition-all hover:border-[rgba(255,255,255,0.22)] hover:text-[#F5F5F7] active:scale-95 cursor-pointer"
           >
-            <GraduationCap className="h-3.5 w-3.5 text-[#A78BFA]" />
+            <GraduationCap className="size-3.5 text-[#A78BFA]" />
             <span>VTU Paper</span>
           </button>
 
-          {/* GitHub Source Link */}
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label="Open Quick Command Palette (Ctrl+K)"
+              title="Command Palette (Ctrl+K)"
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-2.5 font-mono text-[11px] text-[#A1A1B0] transition-all hover:border-[#8655FF]/50 hover:text-[#F5F5F7] active:scale-95 cursor-pointer"
+            >
+              <Command className="size-3 text-[#8655FF]" />
+              <span>K</span>
+            </button>
+          )}
+
           <a
-            href="https://github.com"
+            href="https://github.com/kartik-012/EchoNet_model"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="View Source on GitHub"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[#A1A1B0] transition-colors hover:border-[rgba(255,255,255,0.2)] hover:text-[#F5F5F7]"
+            aria-label="View EchoNet-AI Source on GitHub"
+            className="flex size-9 items-center justify-center rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[#A1A1B0] transition-all hover:border-[rgba(255,255,255,0.22)] hover:text-[#F5F5F7] active:scale-95"
           >
-            <GithubIcon className="h-4 w-4" />
+            <GithubIcon className="size-4" />
           </a>
 
-          {/* Fast Switch Action */}
           {currentScreen !== "upload" && currentScreen !== "processing" && (
             <button
+              type="button"
               onClick={() => onNavigate("upload")}
-              className="flex items-center gap-2 rounded-full border border-[rgba(134,85,255,0.4)] bg-[rgba(134,85,255,0.12)] px-3.5 py-1.5 text-[12px] font-medium text-[#F5F5F7] shadow-[0_0_15px_rgba(134,85,255,0.2)] transition-all hover:bg-[#8655FF] cursor-pointer"
+              className="flex h-9 items-center gap-2 rounded-full border border-[rgba(134,85,255,0.5)] bg-[rgba(134,85,255,0.16)] px-3.5 text-[12px] font-medium text-[#F5F5F7] shadow-[0_0_16px_rgba(134,85,255,0.22)] transition-all hover:bg-[#8655FF] hover:shadow-[0_0_24px_rgba(134,85,255,0.45)] active:scale-95 cursor-pointer"
             >
               <span>Analyze Echo</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="size-3.5" />
             </button>
           )}
         </div>
 
-        {/* Mobile Menu Button */}
+        {/* Mobile Controls */}
         <div className="flex md:hidden items-center gap-2">
-          {currentScreen !== "upload" && (
+          {onOpenCommandPalette && (
             <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label="Quick Commands"
+              className="flex size-10 items-center justify-center rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[#A1A1B0]"
+            >
+              <Command className="size-4 text-[#8655FF]" />
+            </button>
+          )}
+          {currentScreen !== "upload" && currentScreen !== "processing" && (
+            <button
+              type="button"
               onClick={() => onNavigate("upload")}
-              className="rounded-full bg-[#8655FF] px-3 py-1 text-[11px] font-medium text-white"
+              className="min-h-10 rounded-full bg-[#8655FF] px-3.5 text-[12px] font-medium text-white active:scale-95 transition-transform"
             >
               Analyze
             </button>
           )}
           <button
+            type="button"
+            aria-label={mobileMenuOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
+            aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="rounded-lg p-2 text-[#A1A1B0] hover:text-white"
+            className="flex size-10 items-center justify-center rounded-lg text-[#A1A1B0] hover:text-white active:scale-95"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
-      {mobileMenuOpen && (
-        <div className="border-b border-[rgba(255,255,255,0.08)] bg-[#0B0B12]/98 p-4 md:hidden shadow-2xl space-y-3">
-          <div className="space-y-1">
-            <span className="font-mono text-[10px] text-[#A1A1B0] uppercase px-2">Navigation</span>
-            {workflowSteps.map((step) => (
+      {/* Animated Mobile Menu Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="border-b border-[rgba(255,255,255,0.08)] bg-[#0B0B12]/98 backdrop-blur-2xl p-4 md:hidden shadow-2xl space-y-3"
+          >
+            <div className="space-y-1">
+              <span className="font-mono text-[10px] text-[#A1A1B0] uppercase px-2">
+                Navigation
+              </span>
+              {workflowSteps.map((step) => (
+                <button
+                  type="button"
+                  key={step.id}
+                  onClick={() => {
+                    onNavigate(step.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] transition-colors ${
+                    currentScreen === step.id
+                      ? "bg-[#8655FF]/20 text-white font-medium border border-[#8655FF]/30"
+                      : "text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
+                  }`}
+                >
+                  <span>
+                    {step.number}. {step.title}
+                  </span>
+                  {currentScreen === step.id && (
+                    <span className="size-1.5 rounded-full bg-[#8655FF]" />
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="border-t border-[rgba(255,255,255,0.08)] pt-2 space-y-1">
+              <span className="font-mono text-[10px] text-[#A1A1B0] uppercase px-2">
+                Documentation
+              </span>
               <button
-                key={step.id}
+                type="button"
                 onClick={() => {
-                  onNavigate(step.id);
+                  onOpenPipeline();
                   setMobileMenuOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] ${
-                  currentScreen === step.id
-                    ? "bg-[#8655FF]/20 text-white font-medium"
-                    : "text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
-                }`}
+                className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
               >
-                <span>{step.number}. {step.title}</span>
-                {currentScreen === step.id && <span className="h-1.5 w-1.5 rounded-full bg-[#8655FF]" />}
+                <Cpu className="size-4 text-[#7FD6FF]" />
+                <span>R3D-18 Architecture Pipeline</span>
               </button>
-            ))}
-          </div>
-
-          <div className="border-t border-[rgba(255,255,255,0.08)] pt-2 space-y-1">
-            <span className="font-mono text-[10px] text-[#A1A1B0] uppercase px-2">Documentation</span>
-            <button
-              onClick={() => {
-                onOpenPipeline();
-                setMobileMenuOpen(false);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
-            >
-              <Cpu className="h-4 w-4 text-[#7FD6FF]" />
-              <span>R3D-18 Architecture Pipeline</span>
-            </button>
-            <button
-              onClick={() => {
-                onOpenValidation();
-                setMobileMenuOpen(false);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
-            >
-              <BarChart2 className="h-4 w-4 text-[#3DDC97]" />
-              <span>Validation & Benchmarks</span>
-            </button>
-            <button
-              onClick={() => {
-                onOpenAbout();
-                setMobileMenuOpen(false);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
-            >
-              <GraduationCap className="h-4 w-4 text-[#A78BFA]" />
-              <span>VTU Paper & Author</span>
-            </button>
-          </div>
-        </div>
-      )}
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenValidation();
+                  setMobileMenuOpen(false);
+                }}
+                className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
+              >
+                <BarChart2 className="size-4 text-[#3DDC97]" />
+                <span>Validation & Benchmarks</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenAbout();
+                  setMobileMenuOpen(false);
+                }}
+                className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
+              >
+                <GraduationCap className="size-4 text-[#A78BFA]" />
+                <span>VTU Paper & Author</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };
-
-// Workstation navigation bar telemetry confirmed.
-
-// Top workstation bar links verified.
-
-// Responsive header navigation state verified.
