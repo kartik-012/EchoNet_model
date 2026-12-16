@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { GithubIcon } from "./ui/GithubIcon";
 
+import type { BackendHealthStatus } from "../lib/api";
+
 export type ScreenId = "start" | "upload" | "processing" | "dashboard";
 
 interface NavbarProps {
@@ -22,6 +24,8 @@ interface NavbarProps {
   onOpenPipeline: () => void;
   onOpenAbout: () => void;
   onOpenCommandPalette?: () => void;
+  onRefreshBackend?: () => void;
+  backendStatus?: BackendHealthStatus;
   hasResult?: boolean;
 }
 
@@ -32,6 +36,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenPipeline,
   onOpenAbout,
   onOpenCommandPalette,
+  onRefreshBackend,
+  backendStatus,
   hasResult = true,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -134,6 +140,40 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Action Suite */}
         <div className="hidden lg:flex items-center gap-2">
+          {backendStatus && (
+            <button
+              type="button"
+              onClick={onRefreshBackend}
+              title={
+                backendStatus.online
+                  ? `FastAPI Backend Live (${backendStatus.device?.toUpperCase() || "CUDA"}) — Click to refresh`
+                  : "Offline Demo Simulation — Start FastAPI on :8000 for live R3D-18 inference"
+              }
+              className={`flex h-9 items-center gap-1.5 rounded-full border px-2.5 font-mono text-[10px] uppercase tracking-wider transition-all active:scale-95 cursor-pointer ${
+                backendStatus.online
+                  ? "border-[rgba(61,220,151,0.35)] bg-[rgba(61,220,151,0.08)] text-[#3DDC97]"
+                  : "border-[rgba(232,184,74,0.3)] bg-[rgba(232,184,74,0.06)] text-[#E8B84A]"
+              }`}
+            >
+              <span
+                className={`size-1.5 rounded-full ${
+                  backendStatus.checking
+                    ? "bg-[#7FD6FF] animate-ping"
+                    : backendStatus.online
+                    ? "bg-[#3DDC97] animate-pulse"
+                    : "bg-[#E8B84A]"
+                }`}
+              />
+              <span>
+                {backendStatus.checking
+                  ? "PROBE..."
+                  : backendStatus.online
+                  ? `${(backendStatus.device || "CUDA").toUpperCase()} LIVE`
+                  : "DEMO MODE"}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenPipeline}
