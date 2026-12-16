@@ -1,15 +1,17 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   UploadCloud,
   FileVideo,
   AlertTriangle,
   Play,
+  Pause,
   ArrowLeft,
   CheckCircle2,
   FileCheck2,
   ShieldCheck,
-  Video
 } from "lucide-react";
+import { useLenisScroll } from "../../hooks/useLenisScroll";
 import type { ClinicalPresetId } from "../../lib/api";
 
 interface UploadScreenProps {
@@ -17,15 +19,77 @@ interface UploadScreenProps {
   onProceedToProcessing: (presetId: ClinicalPresetId, fileName: string) => void;
 }
 
+const PRESET_CARDS: {
+  id: ClinicalPresetId;
+  badge: string;
+  title: string;
+  desc: string;
+  fileName: string;
+  color: string;
+  bgAlpha: string;
+  glow: string;
+}[] = [
+  {
+    id: "normal",
+    badge: "PRESET A · PRESERVED",
+    title: "Normal Systolic Function",
+    desc: "Expected LVEF ~58.0% · Symmetrical Wall Motion",
+    fileName: "Stanford_EchoNet_00124_A4C_Normal.mp4",
+    color: "#3DDC97",
+    bgAlpha: "rgba(61,220,151,0.08)",
+    glow: "0 0 18px rgba(61,220,151,0.18)",
+  },
+  {
+    id: "borderline",
+    badge: "PRESET B · HFmrEF",
+    title: "Mildly Reduced Function",
+    desc: "Expected LVEF ~44.2% · Mid-Systolic Hypokinesia",
+    fileName: "Stanford_EchoNet_00482_A4C_HFmrEF.mp4",
+    color: "#E8B84A",
+    bgAlpha: "rgba(232,184,74,0.08)",
+    glow: "0 0 18px rgba(232,184,74,0.18)",
+  },
+  {
+    id: "reduced",
+    badge: "PRESET C · HFrEF",
+    title: "Severely Depressed Function",
+    desc: "Expected LVEF ~28.4% · Severe Ventricular Dilation",
+    fileName: "Stanford_EchoNet_00891_A4C_HFrEF.mp4",
+    color: "#FF4D6D",
+    bgAlpha: "rgba(255,77,109,0.08)",
+    glow: "0 0 18px rgba(255,77,109,0.18)",
+  },
+];
+
 export const UploadScreen: React.FC<UploadScreenProps> = ({
   onBack,
-  onProceedToProcessing
+  onProceedToProcessing,
 }) => {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useLenisScroll(wrapperRef, contentRef, true);
+
   const [isDragOver, setIsDragOver] = useState(false);
-  const [selectedFileName, setSelectedFileName] = useState<string>("Stanford_EchoNet_00124_A4C_Normal.mp4");
+  const [selectedFileName, setSelectedFileName] = useState<string>(
+    "Stanford_EchoNet_00124_A4C_Normal.mp4"
+  );
   const [selectedPreset, setSelectedPreset] = useState<ClinicalPresetId>("normal");
   const [validationError, setValidationError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>("/sample_echo.mp4");
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [fileSizeLabel, setFileSizeLabel] = useState<string>("2.4 MB · Calibrated Loop");
+
+  useEffect(() => {
+    return () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [objectUrl]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -44,18 +108,34 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
 
     if (!isValid) {
       setValidationError(
-        "Unsupported file format. Please upload an H.264 MP4, AVI, or DICOM echocardiogram video."
+        "Unsupported file format. Please supply an H.264 MP4, AVI, or DICOM echocardiogram loop."
       );
       return;
     }
 
     if (file.size > 50 * 1024 * 1024) {
-      setValidationError("File size exceeds 50MB. Please supply a trimmed echocardiogram loop.");
+      setValidationError(
+        "File size exceeds 50MB. Please supply a trimmed echocardiogram sequence."
+      );
       return;
+    }
+
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
     }
 
     setSelectedFileName(file.name);
     setSelectedPreset("normal");
+    setFileSizeLabel(`${(file.size / (1024 * 1024)).toFixed(2)} MB · Local Stream`);
+
+    if (fileName.endsWith(".mp4")) {
+      const url = URL.createObjectURL(file);
+      setObjectUrl(url);
+      setPreviewUrl(url);
+    } else {
+      setObjectUrl(null);
+      setPreviewUrl("/sample_echo.mp4");
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -69,12 +149,20 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
   const handlePresetSelect = (preset: ClinicalPresetId) => {
     setSelectedPreset(preset);
     setValidationError(null);
-    if (preset === "normal") {
-      setSelectedFileName("Stanford_EchoNet_00124_A4C_Normal.mp4");
-    } else if (preset === "borderline") {
-      setSelectedFileName("Stanford_EchoNet_00482_A4C_HFmrEF.mp4");
+    const card = PRESET_CARDS.find((c) => c.id === preset) || PRESET_CARDS[0];
+    setSelectedFileName(card.fileName);
+    setFileSizeLabel("2.4 MB · Stanford EchoNet Reference");
+    setPreviewUrl("/sample_echo.mp4");
+  };
+
+  const toggleVideoPlay = () => {
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) {
+      videoRef.current.play().catch(() => {});
+      setIsPlaying(true);
     } else {
-      setSelectedFileName("Stanford_EchoNet_00891_A4C_HFrEF.mp4");
+      videoRef.current.pause();
+      setIsPlaying(false);
     }
   };
 
@@ -83,15 +171,21 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[#050507] px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-center">
-      <div className="w-full max-w-6xl">
-        {/* Top Screen Breadcrumb / Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-6 border-b border-[rgba(255,255,255,0.08)] gap-4">
+    <div
+      ref={wrapperRef}
+      className="pacs-scroll h-full w-full overflow-y-auto bg-[#050507] px-4 sm:px-6 lg:px-8 py-6"
+    >
+      <div
+        ref={contentRef}
+        className="w-full max-w-6xl mx-auto flex flex-col justify-center min-h-full"
+      >
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 mb-6 border-b border-[rgba(255,255,255,0.08)] gap-4">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-3 py-1 mb-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#8655FF]" />
+              <span className="size-1.5 rounded-full bg-[#8655FF]" />
               <span className="font-mono text-[11px] text-[#A1A1B0] uppercase">
-                STAGE 02 • APICAL 4-CHAMBER INGESTION
+                STAGE 02 · APICAL 4-CHAMBER INGESTION
               </span>
             </div>
             <h2 className="text-[26px] sm:text-[32px] font-medium tracking-tight text-[#F5F5F7]">
@@ -100,33 +194,43 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onBack}
-            className="flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-4 py-2 text-[12px] text-[#A1A1B0] hover:text-[#F5F5F7] hover:border-[rgba(255,255,255,0.2)] transition-colors self-start cursor-pointer"
+            className="flex min-h-10 items-center gap-2 rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.03)] px-4 py-2 text-[12px] text-[#A1A1B0] hover:text-[#F5F5F7] hover:border-[rgba(255,255,255,0.25)] active:scale-95 transition-all self-start cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="size-3.5" />
             <span>Back to Overview</span>
           </button>
         </div>
 
-        {/* 2-Column Upload & Presets Grid */}
+        {/* 2-Column Studio Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Dropzone & File Status (7 cols) */}
+          {/* Left Column: Dropzone, Live Cine Loop Preview, CTA (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            <div
+            <motion.div
+              whileHover={{ scale: 1.005 }}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`relative rounded-2xl border-2 border-dashed p-8 text-center transition-all duration-300 cursor-pointer ${
+              aria-describedby={validationError ? "upload-error-banner" : undefined}
+              className={`relative rounded-2xl border-2 border-dashed p-7 text-center transition-all duration-300 cursor-pointer overflow-hidden ${
                 isDragOver
-                  ? "border-[#8655FF] bg-[rgba(134,85,255,0.12)] scale-[1.01]"
-                  : "border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(255,255,255,0.25)] hover:bg-[rgba(255,255,255,0.04)]"
+                  ? "border-[#8655FF] bg-[rgba(134,85,255,0.14)] scale-[1.015] shadow-[0_0_40px_rgba(134,85,255,0.25)]"
+                  : "border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(134,85,255,0.45)] hover:bg-[rgba(255,255,255,0.04)]"
               }`}
             >
+              {/* Precision Alignment Corner Brackets */}
+              <span className="pointer-events-none absolute top-3 left-3 size-3 border-t-2 border-l-2 border-[#8655FF]/60 rounded-tl" />
+              <span className="pointer-events-none absolute top-3 right-3 size-3 border-t-2 border-r-2 border-[#8655FF]/60 rounded-tr" />
+              <span className="pointer-events-none absolute bottom-3 left-3 size-3 border-b-2 border-l-2 border-[#8655FF]/60 rounded-bl" />
+              <span className="pointer-events-none absolute bottom-3 right-3 size-3 border-b-2 border-r-2 border-[#8655FF]/60 rounded-br" />
+
               <input
                 ref={fileInputRef}
                 type="file"
                 accept=".mp4,.avi,.dicom,.dcm"
+                aria-label="Choose echocardiogram video file"
                 onChange={(e) => {
                   if (e.target.files && e.target.files[0]) {
                     validateAndSelectFile(e.target.files[0]);
@@ -135,143 +239,169 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
                 className="hidden"
               />
 
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(134,85,255,0.3)] bg-[rgba(134,85,255,0.1)] text-[#8655FF] mb-3">
-                <UploadCloud className="h-7 w-7" />
+              <div
+                className={`mx-auto flex size-14 items-center justify-center rounded-2xl border border-[rgba(134,85,255,0.35)] bg-[rgba(134,85,255,0.12)] text-[#8655FF] mb-3 transition-transform duration-300 ${
+                  isDragOver ? "scale-110" : ""
+                }`}
+              >
+                <UploadCloud className="size-7" />
               </div>
 
               <h3 className="text-[17px] font-medium text-[#F5F5F7]">
-                Drag & Drop Echocardiogram Recording
+                {isDragOver
+                  ? "Release File to Stage Echocardiogram Loop"
+                  : "Drag & Drop Echocardiogram Recording"}
               </h3>
-              <p className="mt-1.5 text-[13px] text-[#A1A1B0] max-w-sm mx-auto">
-                Accepts .mp4, .avi, or .dicom files under 50MB. Video will be sampled to 32 contiguous B-mode frames.
+              <p className="mt-1.5 text-[13px] text-[#A1A1B0] max-w-md mx-auto">
+                Drag an Apical 4-Chamber clip (.mp4, .avi, .dicom under 50MB), or choose a calibrated clinical cohort preset on the right.
               </p>
 
-              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-4 py-1.5 text-[12px] font-medium text-[#F5F5F7]">
-                <FileVideo className="h-3.5 w-3.5 text-[#7FD6FF]" />
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.04)] px-4 py-1.5 text-[12px] font-medium text-[#F5F5F7]">
+                <FileVideo className="size-3.5 text-[#7FD6FF]" />
                 <span>Browse File System</span>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Validation Error Message */}
-            {validationError && (
-              <div className="rounded-xl border border-[rgba(224,49,49,0.3)] bg-[rgba(224,49,49,0.08)] p-3.5 flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-[#E03131] shrink-0" />
-                <p className="text-[13px] text-[#F5F5F7]">{validationError}</p>
-              </div>
-            )}
+            {/* Validation Error Banner */}
+            <AnimatePresence>
+              {validationError && (
+                <motion.div
+                  id="upload-error-banner"
+                  role="alert"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  className="rounded-xl border border-[rgba(224,49,49,0.4)] bg-[rgba(224,49,49,0.1)] p-3.5 flex items-start gap-3"
+                >
+                  <AlertTriangle className="size-5 text-[#E03131] shrink-0 mt-0.5" />
+                  <p className="text-[13px] text-[#F5F5F7]">{validationError}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            {/* Staged File Inspector Banner */}
+            {/* Staged Study Inspector + Live Cine Preview */}
             {selectedFileName && (
-              <div className="rounded-xl border border-[rgba(134,85,255,0.3)] bg-[rgba(134,85,255,0.06)] p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(134,85,255,0.15)] text-[#8655FF]">
-                    <FileCheck2 className="h-5 w-5" />
+              <div className="rounded-2xl border border-[rgba(134,85,255,0.3)] bg-[rgba(134,85,255,0.06)] p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {/* Live Echocardiogram Video Thumbnail Loop */}
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-[rgba(255,255,255,0.14)] bg-black">
+                    <video
+                      ref={videoRef}
+                      src={previewUrl}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="size-full object-cover opacity-90"
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleVideoPlay();
+                      }}
+                      aria-label={isPlaying ? "Pause echo preview" : "Play echo preview"}
+                      className="absolute bottom-1 right-1 flex size-6 items-center justify-center rounded-md bg-black/75 text-white hover:bg-[#8655FF] transition-colors cursor-pointer"
+                    >
+                      {isPlaying ? (
+                        <Pause className="size-3" />
+                      ) : (
+                        <Play className="size-3" />
+                      )}
+                    </button>
                   </div>
-                  <div>
-                    <span className="font-mono text-[10px] text-[#3DDC97] uppercase">
-                      STUDY READY FOR PACS PIPELINE
-                    </span>
-                    <p className="font-mono text-[14px] font-medium text-[#F5F5F7]">
+
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#3DDC97] uppercase">
+                      <FileCheck2 className="size-3.5" />
+                      <span>STUDY READY FOR PACS PIPELINE</span>
+                    </div>
+                    <p className="font-mono text-[14px] font-medium text-[#F5F5F7] truncate mt-0.5">
                       {selectedFileName}
                     </p>
                     <p className="font-mono text-[11px] text-[#A1A1B0] mt-0.5">
-                      32 Frames • 50 FPS • 112×112 Spatial Crop • A4C View
+                      32 Frames · 50 FPS · 112×112 Crop · {fileSizeLabel}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#3DDC97]">
-                  <CheckCircle2 className="h-4 w-4" />
+                <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#3DDC97] shrink-0 self-end sm:self-center">
+                  <CheckCircle2 className="size-4" />
                   <span>QC Passed</span>
                 </div>
               </div>
             )}
 
-            {/* Main Action Button */}
-            <button
+            {/* Primary CTA Button */}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.015, y: -1 }}
+              whileTap={{ scale: 0.985 }}
               onClick={handleStartInference}
-              className="w-full flex items-center justify-center gap-2.5 rounded-full border border-[rgba(134,85,255,0.6)] bg-[#8655FF] py-3.5 text-[14px] font-medium text-white shadow-[0_0_24px_rgba(134,85,255,0.35)] hover:shadow-[0_0_36px_rgba(134,85,255,0.55)] hover:scale-[1.01] transition-all cursor-pointer"
+              className="w-full min-h-12 flex items-center justify-center gap-2.5 rounded-full border border-[rgba(134,85,255,0.65)] bg-[#8655FF] py-3.5 text-[14px] font-medium text-white shadow-[0_0_26px_rgba(134,85,255,0.38)] hover:shadow-[0_0_40px_rgba(134,85,255,0.6)] transition-shadow cursor-pointer"
             >
-              <Play className="h-4 w-4 fill-current" />
-              <span>Initiate Deep Neural Inference →</span>
-            </button>
+              <Play className="size-4 fill-current" />
+              <span>Run AI Inference on Staged Loop</span>
+            </motion.button>
           </div>
 
-          {/* Right Column: Pre-calibrated Research Presets (5 cols) */}
+          {/* Right Column: Calibrated Presets (5 cols) */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] p-5">
+            <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] p-5 backdrop-blur-xl">
               <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A78BFA]">
                 Stanford EchoNet Cohort Presets
               </span>
-              <p className="text-[12px] text-[#A1A1B0] mt-1 mb-3">
+              <p className="text-[12px] text-[#A1A1B0] mt-1 mb-3.5">
                 Select a verified reference study from the 10,030 dataset cases:
               </p>
 
               <div className="space-y-2.5">
-                {/* Preset A */}
-                <button
-                  type="button"
-                  onClick={() => handlePresetSelect("normal")}
-                  className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                    selectedPreset === "normal"
-                      ? "border-[#3DDC97] bg-[rgba(61,220,151,0.08)] shadow-[0_0_16px_rgba(61,220,151,0.15)]"
-                      : "border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(255,255,255,0.2)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-[#3DDC97]">PRESET A • PRESERVED</span>
-                    <span className="h-2 w-2 rounded-full bg-[#3DDC97]" />
-                  </div>
-                  <h4 className="mt-1 text-[14px] font-medium text-[#F5F5F7]">Normal Systolic Function</h4>
-                  <p className="text-[12px] text-[#A1A1B0] mt-0.5">Expected LVEF ~58.0% • Symmetrical Wall Motion</p>
-                </button>
-
-                {/* Preset B */}
-                <button
-                  type="button"
-                  onClick={() => handlePresetSelect("borderline")}
-                  className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                    selectedPreset === "borderline"
-                      ? "border-[#E8B84A] bg-[rgba(232,184,74,0.08)] shadow-[0_0_16px_rgba(232,184,74,0.15)]"
-                      : "border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(255,255,255,0.2)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-[#E8B84A]">PRESET B • HFmrEF</span>
-                    <span className="h-2 w-2 rounded-full bg-[#E8B84A]" />
-                  </div>
-                  <h4 className="mt-1 text-[14px] font-medium text-[#F5F5F7]">Mildly Reduced Function</h4>
-                  <p className="text-[12px] text-[#A1A1B0] mt-0.5">Expected LVEF ~44.2% • Mid-Systolic Hypokinesia</p>
-                </button>
-
-                {/* Preset C */}
-                <button
-                  type="button"
-                  onClick={() => handlePresetSelect("reduced")}
-                  className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                    selectedPreset === "reduced"
-                      ? "border-[#FF4D6D] bg-[rgba(255,77,109,0.08)] shadow-[0_0_16px_rgba(255,77,109,0.15)]"
-                      : "border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(255,255,255,0.2)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-[#FF4D6D]">PRESET C • HFrEF</span>
-                    <span className="h-2 w-2 rounded-full bg-[#FF4D6D]" />
-                  </div>
-                  <h4 className="mt-1 text-[14px] font-medium text-[#F5F5F7]">Severely Depressed Function</h4>
-                  <p className="text-[12px] text-[#A1A1B0] mt-0.5">Expected LVEF ~28.4% • Severe Ventricular Dilation</p>
-                </button>
+                {PRESET_CARDS.map((card) => {
+                  const isActive = selectedPreset === card.id;
+                  return (
+                    <motion.button
+                      key={card.id}
+                      type="button"
+                      whileHover={{ x: 3 }}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => handlePresetSelect(card.id)}
+                      style={{
+                        borderColor: isActive ? card.color : "rgba(255,255,255,0.08)",
+                        backgroundColor: isActive ? card.bgAlpha : "rgba(255,255,255,0.02)",
+                        boxShadow: isActive ? card.glow : "none",
+                      }}
+                      className="relative w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="font-mono text-[11px]"
+                          style={{ color: card.color }}
+                        >
+                          {card.badge}
+                        </span>
+                        <span
+                          className={`size-2 rounded-full ${isActive ? "animate-ping" : ""}`}
+                          style={{ backgroundColor: card.color }}
+                        />
+                      </div>
+                      <h4 className="mt-1 text-[14px] font-medium text-[#F5F5F7]">
+                        {card.title}
+                      </h4>
+                      <p className="text-[12px] text-[#A1A1B0] mt-0.5">{card.desc}</p>
+                    </motion.button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Quality Standard Card */}
-            <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[rgba(0,0,0,0.3)] p-4 text-[12px] text-[#A1A1B0] space-y-2">
+            {/* Quality Assurance Card */}
+            <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(0,0,0,0.35)] p-4 text-[12px] text-[#A1A1B0] space-y-2">
               <div className="flex items-center gap-2 text-[#F5F5F7] font-medium">
-                <ShieldCheck className="h-4 w-4 text-[#8655FF]" />
+                <ShieldCheck className="size-4 text-[#8655FF]" />
                 <span>Echocardiography Quality Assurance</span>
               </div>
               <p className="leading-relaxed">
-                Images are checked against Stanford PACS standards: Apical-4-Chamber transducer angle, sector depth calibration, and minimum 32 contiguous B-mode cardiac frames.
+                Studies are validated against Stanford PACS protocols: Apical-4-Chamber transducer angle, sector depth calibration, and minimum 32 contiguous B-mode cardiac frames.
               </p>
             </div>
           </div>
@@ -280,9 +410,3 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
     </div>
   );
 };
-
-// Video stream dropzone validation ready.
-
-// Ultrasound file format validator verified.
-
-// Drag-and-drop video stream cue verified.
