@@ -3,7 +3,11 @@ export const heartVertexShader = `
   uniform float uProgress;
   uniform float uPulse;
   uniform float uWave;
+  uniform float uShockwave;
+  uniform float uShockTime;
+  uniform float uHover;
   uniform vec2 uMouse;
+  uniform vec2 uVelocity;
 
   attribute vec3 aRandomPos;
   attribute vec3 aColor;
@@ -11,35 +15,58 @@ export const heartVertexShader = `
 
   varying vec3 vColor;
   varying float vWaveFactor;
+  varying float vShockFactor;
   varying float vDistance;
 
   void main() {
-    // Progress interpolation: 0.0 = exploded cloud, 1.0 = anatomical heart
+    // Progress interpolation: 0.0 = swirling tensor cloud, 1.0 = anatomical heart
     float smoothP = smoothstep(0.0, 1.0, uProgress);
-    vec3 mixedPos = mix(aRandomPos, position, smoothP);
+    float swirlAngle = (1.0 - smoothP) * 2.8;
+    float s = sin(swirlAngle);
+    float c = cos(swirlAngle);
+    vec3 swirledRandom = vec3(
+      aRandomPos.x * c - aRandomPos.z * s,
+      aRandomPos.y,
+      aRandomPos.x * s + aRandomPos.z * c
+    );
+
+    vec3 mixedPos = mix(swirledRandom, position, smoothP);
+
+    // Subtle organic breathing & diastolic micro-drift
+    mixedPos.x += sin(uTime * 1.4 + mixedPos.y * 3.0) * 0.008 * smoothP;
+    mixedPos.z += cos(uTime * 1.2 + mixedPos.x * 3.0) * 0.008 * smoothP;
 
     // Anatomical myocardial contraction (lub-dub pulse)
-    // Contraction pulls towards the ventricular center-of-mass
-    vec3 contractionCenter = vec3(0.0, -0.3, 0.0);
-    vec3 toCenter = normalize(mixedPos - contractionCenter);
-    mixedPos += toCenter * (uPulse * 0.08);
+    vec3 contractionCenter = vec3(0.0, -0.25, 0.0);
+    vec3 deltaCenter = mixedPos - contractionCenter;
+    float radialDist = length(deltaCenter);
+    vec3 toCenter = deltaCenter / max(radialDist, 0.0001);
+    mixedPos += toCenter * (uPulse * 0.09);
 
-    // Mouse magnetic parallax deflection
-    float mouseDist = length(mixedPos.xy - uMouse * 2.0);
-    float mouseRepulse = smoothstep(1.5, 0.0, mouseDist) * 0.15;
-    mixedPos.xy += normalize(mixedPos.xy - uMouse * 2.0 + vec2(0.001)) * mouseRepulse;
+    // Interactive tactile click/tap systolic acoustic shockwave ring
+    float ringRadius = uShockTime * 2.6;
+    float ringBand = exp(-pow((radialDist - ringRadius) * 4.5, 2.0)) * uShockwave;
+    mixedPos += toCenter * (ringBand * 0.14);
+    vShockFactor = ringBand;
 
-    // Acoustic ultrasound scanning wave (travels vertically from apex to base)
-    // normalized height around y = -2.0 to +2.0
-    float wavePos = sin(uTime * 1.5 - mixedPos.y * 1.2) * 0.5 + 0.5;
-    vWaveFactor = smoothstep(0.85, 1.0, wavePos);
+    // Magnetic pointer repulsion & velocity wake
+    vec2 pointerTarget = uMouse * 1.85;
+    vec2 pointerDelta = mixedPos.xy - pointerTarget;
+    float mouseDist = length(pointerDelta);
+    float influence = smoothstep(1.45, 0.0, mouseDist) * (0.35 + uHover * 0.65);
+    vec2 repulseDir = pointerDelta / max(mouseDist, 0.001);
+    mixedPos.xy += repulseDir * (influence * 0.16) + uVelocity * (influence * 0.12);
+
+    // Acoustic ultrasound scanning beam sweep (apex to base)
+    float wavePos = sin(uTime * 1.65 - mixedPos.y * 1.35) * 0.5 + 0.5;
+    vWaveFactor = smoothstep(0.84, 1.0, wavePos);
 
     vec4 mvPosition = modelViewMatrix * vec4(mixedPos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    // Attenuated particle sizing with depth
-    float sizeFactor = (smoothP * 0.6 + 0.4);
-    gl_PointSize = (aSize * sizeFactor * (320.0 / -mvPosition.z));
+    // Attenuated particle sizing with depth and acoustic energy
+    float sizeFactor = (smoothP * 0.6 + 0.4) * (1.0 + uPulse * 0.18 + ringBand * 0.45);
+    gl_PointSize = clamp(aSize * sizeFactor * (325.0 / max(-mvPosition.z, 0.5)), 1.0, 26.0);
 
     vColor = aColor;
     vDistance = -mvPosition.z;
@@ -49,29 +76,30 @@ export const heartVertexShader = `
 export const heartFragmentShader = `
   uniform float uPulse;
   uniform float uProgress;
+  uniform float uHover;
 
   varying vec3 vColor;
   varying float vWaveFactor;
+  varying float vShockFactor;
   varying float vDistance;
 
   void main() {
-    // Generate smooth circular particles
+    // Generate smooth luminous spherical particle sprites
     vec2 coord = gl_PointCoord - vec2(0.5);
     float dist = length(coord);
     if (dist > 0.5) discard;
 
-    // Radial gaussian-like falloff for luminous soft glow
-    float alpha = smoothstep(0.5, 0.05, dist);
+    // Radial Gaussian falloff for soft bioluminescent core
+    float alpha = smoothstep(0.5, 0.04, dist);
+    float core = smoothstep(0.22, 0.0, dist) * 0.35;
 
-    // Acoustic wave highlight and systolic brightness surge
+    // Acoustic wave, systolic flash, and interactive shockwave luminescence
     vec3 finalColor = vColor;
-    finalColor += vec3(0.3, 0.4, 0.8) * vWaveFactor * 0.6;
-    finalColor += vec3(0.2, 0.1, 0.3) * (uPulse * 0.8);
+    finalColor += vec3(0.32, 0.46, 0.88) * vWaveFactor * (0.55 + uHover * 0.25);
+    finalColor += vec3(0.25, 0.10, 0.32) * (uPulse * 0.85);
+    finalColor += vec3(0.50, 0.85, 1.00) * vShockFactor * 0.95;
+    finalColor += vec3(0.18) * core;
 
-    gl_FragColor = vec4(finalColor, alpha * 0.85);
+    gl_FragColor = vec4(finalColor, alpha * 0.88);
   }
 `;
-
-// Custom GLSL vertex and fragment shaders verified.
-
-// Shader precision qualifiers verified.
