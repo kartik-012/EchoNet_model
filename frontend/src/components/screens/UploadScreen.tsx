@@ -10,13 +10,20 @@ import {
   CheckCircle2,
   FileCheck2,
   ShieldCheck,
+  Database,
 } from "lucide-react";
 import { useLenisScroll } from "../../hooks/useLenisScroll";
-import type { ClinicalPresetId } from "../../lib/api";
+import { fetchBackendSamples, type ClinicalPresetId } from "../../lib/api";
 
 interface UploadScreenProps {
   onBack: () => void;
-  onProceedToProcessing: (presetId: ClinicalPresetId, fileName: string) => void;
+  backendOnline?: boolean;
+  onProceedToProcessing: (
+    presetId: ClinicalPresetId,
+    fileName: string,
+    uploadedFile: File | null,
+    backendSampleName: string | null
+  ) => void;
 }
 
 const PRESET_CARDS: {
@@ -63,6 +70,7 @@ const PRESET_CARDS: {
 
 export const UploadScreen: React.FC<UploadScreenProps> = ({
   onBack,
+  backendOnline = false,
   onProceedToProcessing,
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -73,15 +81,29 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
   useLenisScroll(wrapperRef, contentRef, true);
 
   const [isDragOver, setIsDragOver] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedSampleName, setSelectedSampleName] = useState<string | null>(null);
+  const [backendSamples, setBackendSamples] = useState<string[]>([]);
   const [selectedFileName, setSelectedFileName] = useState<string>(
     "Stanford_EchoNet_00124_A4C_Normal.mp4"
   );
   const [selectedPreset, setSelectedPreset] = useState<ClinicalPresetId>("normal");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("/sample_echo.mp4");
+  const [isImagePreview, setIsImagePreview] = useState(false);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [fileSizeLabel, setFileSizeLabel] = useState<string>("2.4 MB · Calibrated Loop");
+
+  useEffect(() => {
+    if (!backendOnline) {
+      setBackendSamples([]);
+      return;
+    }
+    fetchBackendSamples().then((samples) => {
+      setBackendSamples(samples.slice(0, 6));
+    });
+  }, [backendOnline]);
 
   useEffect(() => {
     return () => {
@@ -102,13 +124,26 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
 
   const validateAndSelectFile = (file: File) => {
     setValidationError(null);
-    const validExtensions = [".mp4", ".avi", ".dicom", ".dcm"];
+    const validExtensions = [
+      ".mp4",
+      ".avi",
+      ".mov",
+      ".mkv",
+      ".webm",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".bmp",
+      ".webp",
+      ".dicom",
+      ".dcm",
+    ];
     const fileName = file.name.toLowerCase();
     const isValid = validExtensions.some((ext) => fileName.endsWith(ext));
 
     if (!isValid) {
       setValidationError(
-        "Unsupported file format. Please supply an H.264 MP4, AVI, or DICOM echocardiogram loop."
+        "Unsupported file format. Please supply an MP4, AVI, MOV, PNG/JPG, or DICOM echocardiogram study."
       );
       return;
     }
@@ -124,17 +159,29 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
       URL.revokeObjectURL(objectUrl);
     }
 
+    setSelectedFile(file);
+    setSelectedSampleName(null);
     setSelectedFileName(file.name);
     setSelectedPreset("normal");
-    setFileSizeLabel(`${(file.size / (1024 * 1024)).toFixed(2)} MB · Local Stream`);
+    setFileSizeLabel(`${(file.size / (1024 * 1024)).toFixed(2)} MB · Local Upload`);
 
-    if (fileName.endsWith(".mp4")) {
+    const isImg = [".png", ".jpg", ".jpeg", ".bmp", ".webp"].some((ext) =>
+      fileName.endsWith(ext)
+    );
+    if (isImg) {
       const url = URL.createObjectURL(file);
       setObjectUrl(url);
       setPreviewUrl(url);
+      setIsImagePreview(true);
+    } else if (fileName.endsWith(".mp4") || fileName.endsWith(".webm")) {
+      const url = URL.createObjectURL(file);
+      setObjectUrl(url);
+      setPreviewUrl(url);
+      setIsImagePreview(false);
     } else {
       setObjectUrl(null);
       setPreviewUrl("/sample_echo.mp4");
+      setIsImagePreview(false);
     }
   };
 
@@ -148,10 +195,23 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
 
   const handlePresetSelect = (preset: ClinicalPresetId) => {
     setSelectedPreset(preset);
+    setSelectedFile(null);
+    setSelectedSampleName(null);
+    setIsImagePreview(false);
     setValidationError(null);
     const card = PRESET_CARDS.find((c) => c.id === preset) || PRESET_CARDS[0];
     setSelectedFileName(card.fileName);
     setFileSizeLabel("2.4 MB · Stanford EchoNet Reference");
+    setPreviewUrl("/sample_echo.mp4");
+  };
+
+  const handleSelectBackendSample = (sampleName: string) => {
+    setSelectedFile(null);
+    setSelectedSampleName(sampleName);
+    setSelectedFileName(sampleName);
+    setIsImagePreview(false);
+    setValidationError(null);
+    setFileSizeLabel("Live Stanford .AVI · CUDA Endpoint");
     setPreviewUrl("/sample_echo.mp4");
   };
 
@@ -167,8 +227,17 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
   };
 
   const handleStartInference = () => {
-    onProceedToProcessing(selectedPreset, selectedFileName);
+    onProceedToProcessing(
+      selectedPreset,
+      selectedFileName,
+      selectedFile,
+      selectedSampleName
+    );
   };
+
+  const isLivePipelineTarget = Boolean(
+    backendOnline && (selectedFile || selectedSampleName)
+  );
 
   return (
     <div
@@ -205,7 +274,7 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
 
         {/* 2-Column Studio Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Dropzone, Live Cine Loop Preview, CTA (7 cols) */}
+          {/* Left Column (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
             <motion.div
               whileHover={{ scale: 1.005 }}
@@ -220,7 +289,6 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
                   : "border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(134,85,255,0.45)] hover:bg-[rgba(255,255,255,0.04)]"
               }`}
             >
-              {/* Precision Alignment Corner Brackets */}
               <span className="pointer-events-none absolute top-3 left-3 size-3 border-t-2 border-l-2 border-[#8655FF]/60 rounded-tl" />
               <span className="pointer-events-none absolute top-3 right-3 size-3 border-t-2 border-r-2 border-[#8655FF]/60 rounded-tr" />
               <span className="pointer-events-none absolute bottom-3 left-3 size-3 border-b-2 border-l-2 border-[#8655FF]/60 rounded-bl" />
@@ -229,8 +297,8 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".mp4,.avi,.dicom,.dcm"
-                aria-label="Choose echocardiogram video file"
+                accept=".mp4,.avi,.mov,.mkv,.webm,.png,.jpg,.jpeg,.bmp,.webp,.dicom,.dcm"
+                aria-label="Choose echocardiogram video or image file"
                 onChange={(e) => {
                   if (e.target.files && e.target.files[0]) {
                     validateAndSelectFile(e.target.files[0]);
@@ -253,16 +321,16 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
                   : "Drag & Drop Echocardiogram Recording"}
               </h3>
               <p className="mt-1.5 text-[13px] text-[#A1A1B0] max-w-md mx-auto">
-                Drag an Apical 4-Chamber clip (.mp4, .avi, .dicom under 50MB), or choose a calibrated clinical cohort preset on the right.
+                Accepts MP4, AVI, MOV, DICOM, or still B-mode snapshots under 50MB for real-time R3D-18 &amp; 3D Grad-CAM inference.
               </p>
 
               <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.04)] px-4 py-1.5 text-[12px] font-medium text-[#F5F5F7]">
                 <FileVideo className="size-3.5 text-[#7FD6FF]" />
-                <span>Browse File System</span>
+                <span>Browse Local Studies</span>
               </div>
             </motion.div>
 
-            {/* Validation Error Banner */}
+            {/* Error Banner */}
             <AnimatePresence>
               {validationError && (
                 <motion.div
@@ -279,48 +347,61 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
               )}
             </AnimatePresence>
 
-            {/* Staged Study Inspector + Live Cine Preview */}
+            {/* Staged Study Inspector + Preview */}
             {selectedFileName && (
               <div className="rounded-2xl border border-[rgba(134,85,255,0.3)] bg-[rgba(134,85,255,0.06)] p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  {/* Live Echocardiogram Video Thumbnail Loop */}
                   <div className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-[rgba(255,255,255,0.14)] bg-black">
-                    <video
-                      ref={videoRef}
-                      src={previewUrl}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="size-full object-cover opacity-90"
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleVideoPlay();
-                      }}
-                      aria-label={isPlaying ? "Pause echo preview" : "Play echo preview"}
-                      className="absolute bottom-1 right-1 flex size-6 items-center justify-center rounded-md bg-black/75 text-white hover:bg-[#8655FF] transition-colors cursor-pointer"
-                    >
-                      {isPlaying ? (
-                        <Pause className="size-3" />
-                      ) : (
-                        <Play className="size-3" />
-                      )}
-                    </button>
+                    {isImagePreview ? (
+                      <img
+                        src={previewUrl}
+                        alt="Staged cardiac ultrasound"
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      <>
+                        <video
+                          ref={videoRef}
+                          src={previewUrl}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="size-full object-cover opacity-90"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleVideoPlay();
+                          }}
+                          aria-label={isPlaying ? "Pause echo preview" : "Play echo preview"}
+                          className="absolute bottom-1 right-1 flex size-6 items-center justify-center rounded-md bg-black/75 text-white hover:bg-[#8655FF] transition-colors cursor-pointer"
+                        >
+                          {isPlaying ? (
+                            <Pause className="size-3" />
+                          ) : (
+                            <Play className="size-3" />
+                          )}
+                        </button>
+                      </>
+                    )}
                   </div>
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#3DDC97] uppercase">
                       <FileCheck2 className="size-3.5" />
-                      <span>STUDY READY FOR PACS PIPELINE</span>
+                      <span>
+                        {isLivePipelineTarget
+                          ? "STAGED FOR LIVE CUDA /api/predict"
+                          : "STUDY READY FOR PACS PIPELINE"}
+                      </span>
                     </div>
                     <p className="font-mono text-[14px] font-medium text-[#F5F5F7] truncate mt-0.5">
                       {selectedFileName}
                     </p>
                     <p className="font-mono text-[11px] text-[#A1A1B0] mt-0.5">
-                      32 Frames · 50 FPS · 112×112 Crop · {fileSizeLabel}
+                      32 Frames · 112×112 Crop · {fileSizeLabel}
                     </p>
                   </div>
                 </div>
@@ -332,7 +413,41 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
               </div>
             )}
 
-            {/* Primary CTA Button */}
+            {/* Live Stanford Cohort Samples (shown automatically when backend is running!) */}
+            {backendSamples.length > 0 && (
+              <div className="rounded-2xl border border-[rgba(61,220,151,0.28)] bg-[rgba(61,220,151,0.04)] p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 font-mono text-[11px] text-[#3DDC97] uppercase">
+                    <Database className="size-3.5" />
+                    <span>Live Stanford EchoNet-Dynamic Server Clips</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-[#A1A1B0]">
+                    Runs Real R3D-18 on CUDA
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {backendSamples.map((sample) => {
+                    const active = selectedSampleName === sample;
+                    return (
+                      <button
+                        key={sample}
+                        type="button"
+                        onClick={() => handleSelectBackendSample(sample)}
+                        className={`rounded-lg border px-2.5 py-1 font-mono text-[10px] transition-all cursor-pointer ${
+                          active
+                            ? "border-[#3DDC97] bg-[#3DDC97]/20 text-white"
+                            : "border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] text-[#A1A1B0] hover:text-white"
+                        }`}
+                      >
+                        {sample}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Primary Action Button */}
             <motion.button
               type="button"
               whileHover={{ scale: 1.015, y: -1 }}
@@ -341,7 +456,11 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
               className="w-full min-h-12 flex items-center justify-center gap-2.5 rounded-full border border-[rgba(134,85,255,0.65)] bg-[#8655FF] py-3.5 text-[14px] font-medium text-white shadow-[0_0_26px_rgba(134,85,255,0.38)] hover:shadow-[0_0_40px_rgba(134,85,255,0.6)] transition-shadow cursor-pointer"
             >
               <Play className="size-4 fill-current" />
-              <span>Run AI Inference on Staged Loop</span>
+              <span>
+                {isLivePipelineTarget
+                  ? "Run Live PyTorch CUDA Inference →"
+                  : "Run AI Inference on Staged Loop →"}
+              </span>
             </motion.button>
           </div>
 
@@ -357,7 +476,8 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
 
               <div className="space-y-2.5">
                 {PRESET_CARDS.map((card) => {
-                  const isActive = selectedPreset === card.id;
+                  const isActive =
+                    !selectedFile && !selectedSampleName && selectedPreset === card.id;
                   return (
                     <motion.button
                       key={card.id}
@@ -373,10 +493,7 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
                       className="relative w-full rounded-xl border p-3.5 text-left transition-colors cursor-pointer"
                     >
                       <div className="flex items-center justify-between">
-                        <span
-                          className="font-mono text-[11px]"
-                          style={{ color: card.color }}
-                        >
+                        <span className="font-mono text-[11px]" style={{ color: card.color }}>
                           {card.badge}
                         </span>
                         <span
@@ -394,7 +511,6 @@ export const UploadScreen: React.FC<UploadScreenProps> = ({
               </div>
             </div>
 
-            {/* Quality Assurance Card */}
             <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(0,0,0,0.35)] p-4 text-[12px] text-[#A1A1B0] space-y-2">
               <div className="flex items-center gap-2 text-[#F5F5F7] font-medium">
                 <ShieldCheck className="size-4 text-[#8655FF]" />

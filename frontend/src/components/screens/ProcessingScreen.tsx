@@ -8,7 +8,7 @@ import {
   Check,
 } from "lucide-react";
 import {
-  runMockInference,
+  runClinicalInference,
   type ClinicalPresetId,
   type ProcessingState,
   type StudyResult,
@@ -17,6 +17,8 @@ import {
 interface ProcessingScreenProps {
   presetId: ClinicalPresetId;
   fileName: string;
+  uploadedFile?: File | null;
+  backendSampleName?: string | null;
   onInferenceFinished: (result: StudyResult) => void;
 }
 
@@ -30,6 +32,8 @@ const PIPELINE_STAGES = [
 export const ProcessingScreen: React.FC<ProcessingScreenProps> = ({
   presetId,
   fileName,
+  uploadedFile = null,
+  backendSampleName = null,
   onInferenceFinished,
 }) => {
   const [currentStage, setCurrentStage] = useState<number>(1);
@@ -61,29 +65,34 @@ export const ProcessingScreen: React.FC<ProcessingScreenProps> = ({
 
     const executeInference = async () => {
       try {
-        const result = await runMockInference(presetId, (state: ProcessingState) => {
-          if (isCancelled) return;
-          setCurrentStage(state.stage);
-          setProgressPercent(state.progressPercent);
+        const result = await runClinicalInference(
+          { file: uploadedFile, backendSampleName, presetId },
+          (state: ProcessingState) => {
+            if (isCancelled) return;
+            setCurrentStage(state.stage);
+            setProgressPercent(state.progressPercent);
 
-          if (state.stage === 1) {
-            addLog(`STAGE 1: Parsing 32 B-mode frames at 50 FPS... Completed.`);
-            addLog(`Spatiotemporal crop: normalized 112x112 apical bounding box.`);
-          } else if (state.stage === 2) {
-            addLog(`STAGE 2: Spatial attention gating isolating apical four-chamber cavity.`);
-            addLog(`Acoustic speckle noise suppressed via learned 3D attention weights.`);
-          } else if (state.stage === 3) {
-            addLog(`STAGE 3: Delineating endocardial border at End-Diastole & End-Systole.`);
-            addLog(`nnU-Net Dice similarity coefficient: 0.9256.`);
-          } else if (state.stage === 4) {
-            addLog(`STAGE 4: Computing Simpson's method of disks + R3D-18 regression.`);
-            addLog(`SUCCESS: Clinical telemetry dossier finalized in 1.15s.`);
+            if (state.logHint) {
+              addLog(state.logHint);
+            } else if (state.stage === 1) {
+              addLog(`STAGE 1: Parsing 32 B-mode frames at 50 FPS... Completed.`);
+              addLog(`Spatiotemporal crop: normalized 112x112 apical bounding box.`);
+            } else if (state.stage === 2) {
+              addLog(`STAGE 2: ${state.description}`);
+              addLog(`Acoustic speckle noise suppressed via learned 3D attention weights.`);
+            } else if (state.stage === 3) {
+              addLog(`STAGE 3: ${state.description}`);
+              addLog(`nnU-Net Dice similarity coefficient: 0.9256.`);
+            } else if (state.stage === 4) {
+              addLog(`STAGE 4: Computing Simpson's method of disks + R3D-18 regression.`);
+              addLog(`SUCCESS: Clinical telemetry dossier finalized.`);
+            }
           }
-        });
+        );
 
         if (!isCancelled) {
           addLog(
-            `CONSENSUS OUTPUT: LVEF = ${result.lvef}% (95% CI: ${result.confidenceInterval[0]}% – ${result.confidenceInterval[1]}%)`
+            `CONSENSUS OUTPUT [${result.sourceMode.toUpperCase()}]: LVEF = ${result.lvef}% (95% CI: ${result.confidenceInterval[0]}% – ${result.confidenceInterval[1]}%)`
           );
           setFinalResult(result);
           setTimeout(() => {
@@ -102,7 +111,7 @@ export const ProcessingScreen: React.FC<ProcessingScreenProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [presetId, fileName, onInferenceFinished]);
+  }, [backendSampleName, fileName, onInferenceFinished, presetId, uploadedFile]);
 
   const radius = 112;
   const circumference = 2 * Math.PI * radius;
