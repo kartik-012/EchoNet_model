@@ -17,6 +17,11 @@ import {
   SkipBack,
   SkipForward,
   Download,
+  History,
+  X,
+  UserCheck,
+  Stethoscope,
+  Sparkles,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -28,15 +33,18 @@ import {
   ReferenceLine,
 } from "recharts";
 import { useLenisScroll } from "../../hooks/useLenisScroll";
-import type { StudyResult } from "../../lib/api";
+import { EchoCanvasViewer } from "../ui/EchoCanvasViewer";
+import type { StudyResult, StoredStudySummary } from "../../lib/api";
 
 interface DashboardScreenProps {
   result: StudyResult;
+  studyHistory?: StoredStudySummary[];
   onNewAnalysis: () => void;
 }
 
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   result,
+  studyHistory = [],
   onNewAnalysis,
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -49,6 +57,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   const [heatmapIntensity, setHeatmapIntensity] = useState(65);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
+  // Dual Clinical / Patient Language Toggle
+  const [reportAudience, setReportAudience] = useState<"physician" | "patient">("physician");
+
+  // Persistent Study History Comparison Drawer
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
+  const [comparedStudy, setComparedStudy] = useState<StoredStudySummary | null>(null);
+
   // Interactive 32-Frame Cine Loop Scrubber
   const [activeFrameIdx, setActiveFrameIdx] = useState(0);
   const [isCinePlaying, setIsCinePlaying] = useState(true);
@@ -56,23 +71,20 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   const totalFrames = result.volumeCurve.length || 32;
   const activePoint = result.volumeCurve[activeFrameIdx] || result.volumeCurve[0];
 
-  // Calculate normalized contraction ratio [0 = ES min, 1 = ED max] for live ventricular SVG morphing
   const volSpan = Math.max(1, result.edv - result.esv);
   const expansionFactor = Math.max(
     0,
     Math.min(1, ((activePoint?.volumeMl ?? result.edv) - result.esv) / volSpan)
   );
 
-  // Cine loop playback (30 FPS feel -> ~60ms/frame in PACS scrub)
   useEffect(() => {
-    if (!isCinePlaying || showResetConfirm) return;
+    if (!isCinePlaying || showResetConfirm || showHistoryDrawer) return;
     const interval = setInterval(() => {
       setActiveFrameIdx((prev) => (prev + 1) % totalFrames);
     }, 65);
     return () => clearInterval(interval);
-  }, [isCinePlaying, showResetConfirm, totalFrames]);
+  }, [isCinePlaying, showHistoryDrawer, showResetConfirm, totalFrames]);
 
-  // Dashboard clinical keyboard shortcuts (Space, Left/Right arrows, M, G, Esc)
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -85,8 +97,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         return;
       }
 
-      if (showResetConfirm && e.key === "Escape") {
-        setShowResetConfirm(false);
+      if (e.key === "Escape") {
+        if (showResetConfirm) setShowResetConfirm(false);
+        if (showHistoryDrawer) setShowHistoryDrawer(false);
         return;
       }
 
@@ -110,7 +123,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [showResetConfirm, totalFrames]);
+  }, [showHistoryDrawer, showResetConfirm, totalFrames]);
 
   const getCategoryTheme = (category: StudyResult["category"]) => {
     switch (category) {
@@ -137,14 +150,20 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
   const theme = getCategoryTheme(result.category);
 
-  // Interpolated live cavity path for Frame Scrubber SVG
-  const wTop = 68 + expansionFactor * 10; // 68..78 right upper
-  const wLeftTop = 100 - wTop;
-  const wMid = 66 + expansionFactor * 10; // 66..76 right lower
-  const wLeftMid = 100 - wMid;
-  const apexY = 82 + expansionFactor * 8; // 82..90
-  const baseY = 30 - expansionFactor * 8; // 30..22
-  const liveCavityPath = `M 50,${baseY} Q ${wTop},42 ${wMid},${apexY - 14} Q 50,${apexY} ${wLeftMid},${apexY - 14} Q ${wLeftTop},42 50,${baseY} Z`;
+  const liveFrameSrc =
+    result.cineloopFrames && result.cineloopFrames[activeFrameIdx]
+      ? result.cineloopFrames[activeFrameIdx]
+      : "/thumb_bmode.jpg";
+
+  const edFrameSrc =
+    result.cineloopFrames && result.cineloopFrames[0]
+      ? result.cineloopFrames[0]
+      : result.contourEdImg || "/thumb_bmode.jpg";
+
+  const esFrameSrc =
+    result.cineloopFrames && result.cineloopFrames[16]
+      ? result.cineloopFrames[16]
+      : result.contourEsImg || "/thumb_bmode.jpg";
 
   const handleExportJson = () => {
     const dataStr =
@@ -155,12 +174,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             studyId: result.id,
             patientHash: result.patientHash,
             timestamp: result.timestamp,
+            sourceMode: result.sourceMode,
             lvef: result.lvef,
             edv: result.edv,
             esv: result.esv,
             strokeVolume: result.strokeVolume,
             maskCoordinates: result.maskCoordinates,
             volumeCurve: result.volumeCurve,
+            similarCases: result.similarCases,
           },
           null,
           2
@@ -189,7 +210,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.text(
-      `Study ID: ${result.patientHash}  |  Timestamp: ${result.timestamp}  |  View: Apical 4-Chamber`,
+      `Study ID: ${result.patientHash}  |  Timestamp: ${result.timestamp}  |  Source: ${
+        result.sourceMode === "live_cuda" ? `LIVE ${result.device?.toUpperCase()}` : "Calibration Preset"
+      }`,
       14,
       20
     );
@@ -204,7 +227,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.text(
-      `95% Confidence Interval: [${result.confidenceInterval[0]}% - ${result.confidenceInterval[1]}%]   |   Model MAE: 4.84%`,
+      `95% CI: [${result.confidenceInterval[0]}% - ${result.confidenceInterval[1]}%]   |   IQI Score: ${
+        result.iqiScore ?? 97.2
+      }%`,
       14,
       58
     );
@@ -218,13 +243,24 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     doc.text(`• End-Diastolic Volume (EDV): ${result.edv} mL`, 16, 80);
     doc.text(`• End-Systolic Volume (ESV): ${result.esv} mL`, 16, 87);
     doc.text(`• Stroke Volume (SV): ${result.strokeVolume} mL`, 16, 94);
-    doc.text(`• Cardiac Output (CO): ${result.cardiacOutput} L/min  @ ${result.heartRate} BPM`, 16, 101);
+    doc.text(
+      `• Cardiac Output (CO): ${result.cardiacOutput} L/min  @ ${result.heartRate} BPM`,
+      16,
+      101
+    );
 
     doc.setFont("helvetica", "bold");
-    doc.text("AUTOMATED CLINICAL IMPRESSION", 14, 114);
+    doc.text("PHYSICIAN CLINICAL IMPRESSION", 14, 114);
     doc.setFont("helvetica", "normal");
-    const wrapped = doc.splitTextToSize(result.clinicalImpression, pageW - 28);
-    doc.text(wrapped, 14, 121);
+    const wrappedDoc = doc.splitTextToSize(result.clinicalImpression, pageW - 28);
+    doc.text(wrappedDoc, 14, 121);
+
+    const patientY = 121 + wrappedDoc.length * 5.2 + 8;
+    doc.setFont("helvetica", "bold");
+    doc.text("PATIENT PLAIN-LANGUAGE SUMMARY", 14, patientY);
+    doc.setFont("helvetica", "normal");
+    const wrappedPat = doc.splitTextToSize(result.patientSummary, pageW - 28);
+    doc.text(wrappedPat, 14, patientY + 7);
 
     doc.setFontSize(8);
     doc.setTextColor(120, 125, 140);
@@ -267,14 +303,34 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 >
                   {result.categoryLabel}
                 </span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase ${
+                    result.sourceMode === "live_cuda"
+                      ? "border-[rgba(61,220,151,0.35)] bg-[rgba(61,220,151,0.1)] text-[#3DDC97]"
+                      : "border-[rgba(127,214,255,0.3)] bg-[rgba(127,214,255,0.08)] text-[#7FD6FF]"
+                  }`}
+                >
+                  {result.sourceMode === "live_cuda"
+                    ? `LIVE ${result.device?.toUpperCase() || "CUDA"} · ${result.inferenceMs}ms`
+                    : "PRESET BENCHMARK"}
+                </span>
               </div>
               <p className="font-mono text-[11px] text-[#A1A1B0] mt-0.5">
-                Acquisition: Transthoracic A4C · {result.timestamp} · PACS Node: JCE-VTU-PACS
+                Acquisition: Transthoracic A4C · {result.timestamp} · IQI: {result.iqiScore ?? 97.4}% · SNR: {result.snrDb ?? 31.2} dB
               </p>
             </div>
           </div>
 
           <div className="no-print flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowHistoryDrawer(true)}
+              className="flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-3 py-1.5 text-[12px] font-medium text-[#F5F5F7] transition-all hover:border-[#8655FF]/60 hover:bg-[rgba(255,255,255,0.08)] active:scale-95 cursor-pointer"
+            >
+              <History className="size-3.5 text-[#8655FF]" />
+              <span>History ({studyHistory.length})</span>
+            </button>
+
             <button
               type="button"
               onClick={handleDownloadPdf}
@@ -350,12 +406,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 </svg>
 
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-mono text-[38px] font-medium text-[#F5F5F7] tracking-tight">
+                  <span className="font-mono text-[38px] font-medium text-[#F5F5F7] tracking-tight tabular-nums">
                     {result.lvef.toFixed(1)}%
                   </span>
-                  <span className="font-mono text-[10px] text-[#A1A1B0]">
+                  <span className="font-mono text-[10px] text-[#A1A1B0] tabular-nums">
                     95% CI: [{result.confidenceInterval[0]}% – {result.confidenceInterval[1]}%]
                   </span>
+                  {result.actualEf != null && (
+                    <span className="font-mono text-[9px] text-[#3DDC97] mt-0.5">
+                      Ground Truth: {result.actualEf}%
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -380,28 +441,28 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               <div className="grid grid-cols-2 gap-2.5 mt-2">
                 <div className="rounded-xl border border-[rgba(255,255,255,0.06)] bg-[rgba(0,0,0,0.32)] p-2.5">
                   <span className="font-mono text-[10px] text-[#A1A1B0]">EDV</span>
-                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7]">
+                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7] tabular-nums">
                     {result.edv} <span className="text-[11px] text-[#A1A1B0]">mL</span>
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[rgba(255,255,255,0.06)] bg-[rgba(0,0,0,0.32)] p-2.5">
                   <span className="font-mono text-[10px] text-[#A1A1B0]">ESV</span>
-                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7]">
+                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7] tabular-nums">
                     {result.esv} <span className="text-[11px] text-[#A1A1B0]">mL</span>
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[rgba(255,255,255,0.06)] bg-[rgba(0,0,0,0.32)] p-2.5">
                   <span className="font-mono text-[10px] text-[#A1A1B0]">Stroke Vol (SV)</span>
-                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7]">
+                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7] tabular-nums">
                     {result.strokeVolume} <span className="text-[11px] text-[#A1A1B0]">mL</span>
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[rgba(255,255,255,0.06)] bg-[rgba(0,0,0,0.32)] p-2.5">
                   <span className="font-mono text-[10px] text-[#A1A1B0]">Cardiac Out (CO)</span>
-                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7]">
+                  <p className="font-mono text-[17px] font-medium text-[#F5F5F7] tabular-nums">
                     {result.cardiacOutput} <span className="text-[11px] text-[#A1A1B0]">L/min</span>
                   </p>
                 </div>
@@ -409,21 +470,21 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
               <div className="mt-2 pt-2 border-t border-[rgba(255,255,255,0.06)] flex items-center justify-between text-[11px] font-mono text-[#A1A1B0]">
                 <span>Heart Rate: {result.heartRate} BPM</span>
-                <span className="text-[#3DDC97]">Model MAE: 4.84%</span>
+                <span className="text-[#3DDC97]">Model MAE: {result.modelMae}%</span>
               </div>
             </div>
           </div>
 
-          {/* Column 2: Interactive Cine Loop Inspector + Keyframes + Impression (5 cols) */}
+          {/* Column 2: Canvas Echo Compositor + Dual Doctor/Patient Impression (5 cols) */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-3">
             <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.025)] p-4 flex-1 flex flex-col justify-between backdrop-blur-xl">
               <div className="flex flex-wrap items-center justify-between pb-2 border-b border-[rgba(255,255,255,0.08)] gap-2">
                 <div>
                   <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#A78BFA]">
-                    Interactive Ventricular Kinematics
+                    Pixel Canvas &amp; Grad-CAM Compositor
                   </span>
                   <h4 className="text-[15px] font-medium text-[#F5F5F7]">
-                    Cine Loop & ED/ES Delineation
+                    Cine Loop &amp; ED/ES Delineation
                   </h4>
                 </div>
 
@@ -462,122 +523,64 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 </div>
               </div>
 
-              {/* Dynamic Live Cine Frame + Peak Reference Cards */}
+              {/* 3 HTML5 Canvas Compositor Viewports */}
               <div className="grid grid-cols-3 gap-2.5 mt-3">
-                {/* Live Scrubbed Frame */}
-                <div className="col-span-1 rounded-xl border border-[rgba(134,85,255,0.35)] bg-[#030306] p-2">
-                  <div className="flex items-center justify-between pb-1 font-mono text-[9px]">
-                    <span className="text-[#8655FF]">F{String(activeFrameIdx + 1).padStart(2, "0")} LIVE</span>
-                    <span className="text-[#F5F5F7]">{activePoint?.volumeMl} mL</span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[9px]">
+                    <span className="text-[#8655FF]">F{String(activeFrameIdx + 1).padStart(2, "0")} CINE</span>
+                    <span className="text-[#F5F5F7] tabular-nums">{activePoint?.volumeMl} mL</span>
                   </div>
-                  <div className="relative h-28 w-full rounded-lg bg-[#080811] flex items-center justify-center overflow-hidden border border-[rgba(255,255,255,0.05)]">
-                    <svg className="size-full" viewBox="0 0 100 100">
-                      <defs>
-                        <radialGradient id="gradcam-grad-live" cx="50%" cy="54%" r="48%">
-                          <stop offset="0%" stopColor="#FF4D6D" stopOpacity={0.7 * (heatmapIntensity / 100)} />
-                          <stop offset="45%" stopColor="#8655FF" stopOpacity={0.55 * (heatmapIntensity / 100)} />
-                          <stop offset="100%" stopColor="#050507" stopOpacity="0" />
-                        </radialGradient>
-                      </defs>
-                      <path
-                        d="M 50,10 L 88,90 A 60,60 0 0,1 12,90 Z"
-                        fill="rgba(255,255,255,0.025)"
-                        stroke="rgba(255,255,255,0.06)"
-                        strokeWidth="0.5"
-                      />
-                      {showHeatmap && (
-                        <circle cx="50" cy="56" r={22 + expansionFactor * 7} fill="url(#gradcam-grad-live)" />
-                      )}
-                      <path
-                        d={liveCavityPath}
-                        fill="rgba(134,85,255,0.18)"
-                        stroke={showMask ? "#7FD6FF" : "rgba(255,255,255,0.25)"}
-                        strokeWidth={showMask ? "1.8" : "1"}
-                        strokeDasharray={showMask ? "none" : "2,2"}
-                      />
-                    </svg>
-                    <span className="absolute bottom-1 left-1.5 font-mono text-[8px] uppercase text-[#A78BFA]">
-                      {activePoint?.phase}
-                    </span>
-                  </div>
+                  <EchoCanvasViewer
+                    frameSrc={liveFrameSrc}
+                    heatmapSrc={result.gradcamHeatmapImg}
+                    showMask={showMask}
+                    showHeatmap={showHeatmap}
+                    heatmapIntensity={heatmapIntensity}
+                    expansionFactor={expansionFactor}
+                    contourColor="#7FD6FF"
+                    badgeText={result.cineloopFrames ? "CUDA PIXELS" : "SYNTHETIC"}
+                    phaseLabel={activePoint?.phase || "cycle"}
+                  />
                 </div>
 
-                {/* Reference ED Frame */}
-                <div className="col-span-1 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#030306] p-2">
-                  <div className="flex items-center justify-between pb-1 font-mono text-[9px]">
-                    <span className="text-[#7FD6FF]">ED PEAK</span>
-                    <span className="text-[#A1A1B0]">{result.edv} mL</span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[9px]">
+                    <span className="text-[#3DDC97]">ED PEAK</span>
+                    <span className="text-[#A1A1B0] tabular-nums">{result.edv} mL</span>
                   </div>
-                  <div className="relative h-28 w-full rounded-lg bg-[#080811] flex items-center justify-center overflow-hidden border border-[rgba(255,255,255,0.04)]">
-                    <svg className="size-full" viewBox="0 0 100 100">
-                      <path
-                        d="M 50,10 L 88,90 A 60,60 0 0,1 12,90 Z"
-                        fill="rgba(255,255,255,0.025)"
-                        stroke="rgba(255,255,255,0.06)"
-                        strokeWidth="0.5"
-                      />
-                      {showHeatmap && (
-                        <circle
-                          cx="50"
-                          cy="56"
-                          r="28"
-                          fill="url(#gradcam-grad-live)"
-                          opacity={heatmapIntensity / 100}
-                        />
-                      )}
-                      <path
-                        d="M 50,22 Q 78,40 76,75 Q 50,90 24,75 Q 22,40 50,22 Z"
-                        fill="rgba(76,141,255,0.18)"
-                        stroke={showMask ? "#3DDC97" : "rgba(255,255,255,0.25)"}
-                        strokeWidth={showMask ? "1.8" : "1"}
-                        strokeDasharray={showMask ? "none" : "2,2"}
-                      />
-                    </svg>
-                    <span className="absolute bottom-1 left-1.5 font-mono text-[8px] text-[#525266]">
-                      MAX FILL
-                    </span>
-                  </div>
+                  <EchoCanvasViewer
+                    frameSrc={edFrameSrc}
+                    heatmapSrc={result.gradcamHeatmapImg}
+                    showMask={showMask}
+                    showHeatmap={showHeatmap}
+                    heatmapIntensity={heatmapIntensity}
+                    expansionFactor={1.0}
+                    contourColor="#3DDC97"
+                    badgeText="MAX FILL"
+                    phaseLabel="ED"
+                  />
                 </div>
 
-                {/* Reference ES Frame */}
-                <div className="col-span-1 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#030306] p-2">
-                  <div className="flex items-center justify-between pb-1 font-mono text-[9px]">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[9px]">
                     <span className="text-[#FF4D6D]">ES NADIR</span>
-                    <span className="text-[#A1A1B0]">{result.esv} mL</span>
+                    <span className="text-[#A1A1B0] tabular-nums">{result.esv} mL</span>
                   </div>
-                  <div className="relative h-28 w-full rounded-lg bg-[#080811] flex items-center justify-center overflow-hidden border border-[rgba(255,255,255,0.04)]">
-                    <svg className="size-full" viewBox="0 0 100 100">
-                      <path
-                        d="M 50,10 L 88,90 A 60,60 0 0,1 12,90 Z"
-                        fill="rgba(255,255,255,0.025)"
-                        stroke="rgba(255,255,255,0.06)"
-                        strokeWidth="0.5"
-                      />
-                      {showHeatmap && (
-                        <circle
-                          cx="50"
-                          cy="58"
-                          r="22"
-                          fill="url(#gradcam-grad-live)"
-                          opacity={heatmapIntensity / 100}
-                        />
-                      )}
-                      <path
-                        d="M 50,30 Q 68,45 66,70 Q 50,82 34,70 Q 32,45 50,30 Z"
-                        fill="rgba(255,77,109,0.18)"
-                        stroke={showMask ? "#FF4D6D" : "rgba(255,255,255,0.25)"}
-                        strokeWidth={showMask ? "1.8" : "1"}
-                        strokeDasharray={showMask ? "none" : "2,2"}
-                      />
-                    </svg>
-                    <span className="absolute bottom-1 left-1.5 font-mono text-[8px] text-[#525266]">
-                      PEAK SYSTOLE
-                    </span>
-                  </div>
+                  <EchoCanvasViewer
+                    frameSrc={esFrameSrc}
+                    heatmapSrc={result.gradcamHeatmapImg}
+                    showMask={showMask}
+                    showHeatmap={showHeatmap}
+                    heatmapIntensity={heatmapIntensity}
+                    expansionFactor={0.0}
+                    contourColor="#FF4D6D"
+                    badgeText="SYSTOLE"
+                    phaseLabel="ES"
+                  />
                 </div>
               </div>
 
-              {/* Interactive Frame Scrubber + Grad-CAM Opacity Controls */}
+              {/* Scrubber & Grad-CAM Gain */}
               <div className="mt-3 pt-2.5 border-t border-[rgba(255,255,255,0.06)] space-y-2.5">
                 <div className="flex items-center gap-2.5">
                   <button
@@ -627,7 +630,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     className="pacs-slider flex-1"
                   />
 
-                  <span className="font-mono text-[10px] text-[#7FD6FF] w-14 text-right">
+                  <span className="font-mono text-[10px] text-[#7FD6FF] w-14 text-right tabular-nums">
                     {activeFrameIdx + 1}/{totalFrames}
                   </span>
                 </div>
@@ -645,39 +648,74 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                       onChange={(e) => setHeatmapIntensity(Number(e.target.value))}
                       className="pacs-slider flex-1"
                     />
-                    <span className="w-8 text-right text-[#A78BFA]">{heatmapIntensity}%</span>
+                    <span className="w-8 text-right text-[#A78BFA] tabular-nums">
+                      {heatmapIntensity}%
+                    </span>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Clinical Impression */}
+            {/* Dual Clinician / Patient Impression Card */}
             <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.025)] p-3.5 backdrop-blur-xl">
-              <div className="flex items-center gap-1.5 pb-1 text-[#3DDC97]">
-                <CheckCircle2 className="size-4" />
-                <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#F5F5F7]">
-                  Automated Clinical Impression (AI Diagnostic Report)
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+                <div className="flex items-center gap-1.5 text-[#3DDC97]">
+                  <CheckCircle2 className="size-4" />
+                  <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#F5F5F7]">
+                    Automated Diagnostic Summary
+                  </span>
+                </div>
+
+                {/* Audience Segmented Toggle */}
+                <div className="inline-flex rounded-full border border-[rgba(255,255,255,0.1)] bg-[#050507] p-0.5 font-mono text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setReportAudience("physician")}
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1 transition-all cursor-pointer ${
+                      reportAudience === "physician"
+                        ? "bg-[#8655FF] text-white"
+                        : "text-[#A1A1B0] hover:text-white"
+                    }`}
+                  >
+                    <Stethoscope className="size-3" />
+                    <span>Physician</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReportAudience("patient")}
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1 transition-all cursor-pointer ${
+                      reportAudience === "patient"
+                        ? "bg-[#3DDC97] text-[#050507] font-medium"
+                        : "text-[#A1A1B0] hover:text-white"
+                    }`}
+                  >
+                    <UserCheck className="size-3" />
+                    <span>Patient</span>
+                  </button>
+                </div>
               </div>
+
               <p className="text-[12px] leading-relaxed text-[#A1A1B0]">
-                {result.clinicalImpression}
+                {reportAudience === "physician"
+                  ? result.clinicalImpression
+                  : result.patientSummary}
               </p>
             </div>
           </div>
 
-          {/* Column 3: Synchronized Volume Curve & Consensus (3 cols) */}
+          {/* Column 3: Synchronized Volume Curve, FAISS Cases & Consensus (3 cols) */}
           <div className="lg:col-span-3 flex flex-col justify-between space-y-3">
             <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.025)] p-4 flex-1 flex flex-col justify-between backdrop-blur-xl">
               <div className="flex items-center justify-between pb-2">
                 <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#A78BFA]">
                   Volume-Time Curve
                 </span>
-                <span className="font-mono text-[10px] text-[#7FD6FF]">
+                <span className="font-mono text-[10px] text-[#7FD6FF] tabular-nums">
                   F{activeFrameIdx + 1} · {activePoint?.volumeMl} mL
                 </span>
               </div>
 
-              <div className="h-44 w-full pt-1">
+              <div className="h-36 w-full pt-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={result.volumeCurve}
@@ -737,41 +775,206 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 </ResponsiveContainer>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-[rgba(255,255,255,0.06)] text-[10px] font-mono text-[#A1A1B0]">
+              <div className="flex items-center justify-between pt-2 border-t border-[rgba(255,255,255,0.06)] text-[10px] font-mono text-[#A1A1B0] tabular-nums">
                 <span>EDV: {result.edv}</span>
                 <span>ESV: {result.esv}</span>
                 <span className="text-[#7FD6FF]">SV: {result.strokeVolume} mL</span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.025)] p-4 space-y-2 backdrop-blur-xl">
-              <div className="flex items-center gap-2 text-[#F5F5F7]">
-                <ShieldCheck className="size-4 text-[#8655FF]" />
-                <span className="font-mono text-[11px] font-medium">Model Consensus</span>
+            {/* Model Consensus & FAISS Similar Precedents */}
+            <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.025)] p-4 space-y-2.5 backdrop-blur-xl">
+              <div className="flex items-center justify-between text-[#F5F5F7]">
+                <div className="flex items-center gap-1.5">
+                  <ShieldCheck className="size-4 text-[#8655FF]" />
+                  <span className="font-mono text-[11px] font-medium">Hybrid Consensus</span>
+                </div>
+                {result.hybridEf && (
+                  <span className="font-mono text-[11px] text-[#3DDC97]">
+                    {result.hybridEf}%
+                  </span>
+                )}
               </div>
+
               <div className="space-y-1 font-mono text-[11px] text-[#A1A1B0]">
                 <div className="flex justify-between">
-                  <span>3D ResNet Kinematics:</span>
-                  <span className="text-[#F5F5F7]">65% Weight</span>
+                  <span>R3D-18 Kinetics:</span>
+                  <span className="text-[#F5F5F7]">{result.lvef}%</span>
                 </div>
+                {result.nnunetEf && (
+                  <div className="flex justify-between">
+                    <span>nnU-Net Simpson:</span>
+                    <span className="text-[#7FD6FF]">{result.nnunetEf}%</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
-                  <span>Simpson&apos;s Biplane Rule:</span>
-                  <span className="text-[#F5F5F7]">35% Weight</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Attention Confidence:</span>
+                  <span>Attention Conf.:</span>
                   <span className="text-[#3DDC97]">{result.attentionConfidence}%</span>
                 </div>
               </div>
-              <p className="pt-1 text-[10px] text-[#A1A1B0]/70 font-mono">
-                Keys: Space Play · ←→ Scrub · M Mask · G Grad-CAM
-              </p>
+
+              {result.similarCases && result.similarCases.length > 0 && (
+                <div className="pt-2 border-t border-[rgba(255,255,255,0.06)] space-y-1">
+                  <div className="flex items-center gap-1 font-mono text-[10px] text-[#A78BFA] uppercase">
+                    <Sparkles className="size-3" />
+                    <span>FAISS Precedent Matches</span>
+                  </div>
+                  {result.similarCases.slice(0, 2).map((sc, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between font-mono text-[10px] text-[#A1A1B0]"
+                    >
+                      <span className="truncate max-w-[115px]">{sc.caseId}</span>
+                      <span className="text-[#7FD6FF]">
+                        {sc.actualEf}% ({sc.similarityScore})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Animated Reset Confirmation Modal */}
+      {/* Persistent Study History & Side-by-Side Comparison Slide-Over Drawer */}
+      <AnimatePresence>
+        {showHistoryDrawer && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Study History and Side-by-Side Comparison"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowHistoryDrawer(false);
+            }}
+            className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              className="pacs-scroll h-full w-full max-w-lg overflow-y-auto border-l border-[rgba(255,255,255,0.12)] bg-[#0B0B12] p-6 text-[#F5F5F7] shadow-2xl space-y-5"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-[rgba(255,255,255,0.08)]">
+                <div className="flex items-center gap-2">
+                  <History className="size-5 text-[#8655FF]" />
+                  <h3 className="text-[18px] font-medium">Study History &amp; Comparison</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryDrawer(false)}
+                  aria-label="Close Study History"
+                  className="rounded-lg p-1.5 text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.08)] hover:text-white cursor-pointer"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+
+              {comparedStudy && (
+                <div className="rounded-2xl border border-[rgba(134,85,255,0.4)] bg-[rgba(134,85,255,0.08)] p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] text-[#A78BFA] uppercase">
+                      Side-by-Side Delta Comparison
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setComparedStudy(null)}
+                      className="font-mono text-[10px] text-[#A1A1B0] hover:text-white cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 font-mono text-center">
+                    <div className="rounded-xl bg-[#050507]/70 p-2.5">
+                      <span className="text-[9px] text-[#A1A1B0] block">CURRENT</span>
+                      <span className="text-[18px] font-medium text-[#F5F5F7]">
+                        {result.lvef.toFixed(1)}%
+                      </span>
+                      <span className="text-[9px] text-[#7FD6FF] block truncate">
+                        {result.patientHash}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-[#050507]/70 p-2.5 flex flex-col justify-center">
+                      <span className="text-[9px] text-[#A1A1B0] block">Δ LVEF</span>
+                      <span
+                        className={`text-[16px] font-medium ${
+                          result.lvef - comparedStudy.lvef >= 0
+                            ? "text-[#3DDC97]"
+                            : "text-[#FF4D6D]"
+                        }`}
+                      >
+                        {result.lvef - comparedStudy.lvef >= 0 ? "+" : ""}
+                        {(result.lvef - comparedStudy.lvef).toFixed(1)}%
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-[#050507]/70 p-2.5">
+                      <span className="text-[9px] text-[#A1A1B0] block">PRIOR</span>
+                      <span className="text-[18px] font-medium text-[#F5F5F7]">
+                        {comparedStudy.lvef.toFixed(1)}%
+                      </span>
+                      <span className="text-[9px] text-[#A1A1B0] block truncate">
+                        {comparedStudy.patientHash}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2.5">
+                <p className="font-mono text-[11px] text-[#A1A1B0] uppercase">
+                  Recorded Local PACS Sessions ({studyHistory.length})
+                </p>
+
+                {studyHistory.length === 0 ? (
+                  <p className="py-8 text-center text-[13px] text-[#A1A1B0]">
+                    Run an echocardiogram study in Upload Studio to record sessions here for comparison.
+                  </p>
+                ) : (
+                  studyHistory.map((item) => {
+                    const isSelected = comparedStudy?.id === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setComparedStudy(item)}
+                        className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? "border-[#8655FF] bg-[rgba(134,85,255,0.12)]"
+                            : "border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(255,255,255,0.2)]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[12px] font-medium text-[#F5F5F7]">
+                            {item.patientHash}
+                          </span>
+                          <span className="font-mono text-[14px] font-medium text-[#3DDC97]">
+                            {item.lvef.toFixed(1)}% LVEF
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-[#A1A1B0]">
+                          <span>
+                            EDV {item.edv} mL · ESV {item.esv} mL
+                          </span>
+                          <span>{item.timestamp}</span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Reset Confirmation Modal */}
       <AnimatePresence>
         {showResetConfirm && (
           <motion.div

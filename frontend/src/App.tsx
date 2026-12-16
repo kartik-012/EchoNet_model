@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Navbar, type ScreenId } from "./components/Navbar";
 import { StartScreen } from "./components/screens/StartScreen";
@@ -13,9 +13,25 @@ import { IntroOverlay } from "./components/IntroOverlay";
 import { useGestureNavigation } from "./hooks/useGestureNavigation";
 import {
   CLINICAL_PRESETS,
+  checkBackendHealth,
+  type BackendHealthStatus,
   type ClinicalPresetId,
+  type StoredStudySummary,
   type StudyResult,
 } from "./lib/api";
+
+const HISTORY_STORAGE_KEY = "echonet_study_history_v1";
+
+function loadInitialHistory(): StoredStudySummary[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export const App: React.FC = () => {
   const [introActive, setIntroActive] = useState<boolean>(true);
@@ -28,14 +44,33 @@ export const App: React.FC = () => {
   const [selectedFileName, setSelectedFileName] = useState<string>(
     "Stanford_EchoNet_00124_A4C_Normal.mp4"
   );
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [backendSampleName, setBackendSampleName] = useState<string | null>(null);
+
   const [analyzedResult, setAnalyzedResult] = useState<StudyResult>(
     CLINICAL_PRESETS.normal
   );
+  const [studyHistory, setStudyHistory] = useState<StoredStudySummary[]>(loadInitialHistory);
+
+  const [backendStatus, setBackendStatus] = useState<BackendHealthStatus>({
+    checking: true,
+    online: false,
+  });
 
   const [isValidationOpen, setIsValidationOpen] = useState<boolean>(false);
   const [isPipelineOpen, setIsPipelineOpen] = useState<boolean>(false);
   const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState<boolean>(false);
+
+  const refreshBackendStatus = useCallback(async () => {
+    setBackendStatus((prev) => ({ ...prev, checking: true }));
+    const health = await checkBackendHealth();
+    setBackendStatus(health);
+  }, []);
+
+  useEffect(() => {
+    refreshBackendStatus();
+  }, [refreshBackendStatus]);
 
   const anyModalOpen =
     isValidationOpen || isPipelineOpen || isAboutOpen || isPaletteOpen;
@@ -59,9 +94,16 @@ export const App: React.FC = () => {
   }, []);
 
   const handleProceedToProcessing = useCallback(
-    (presetId: ClinicalPresetId, fileName: string) => {
+    (
+      presetId: ClinicalPresetId,
+      fileName: string,
+      file: File | null,
+      sampleName: string | null
+    ) => {
       setSelectedPreset(presetId);
       setSelectedFileName(fileName);
+      setUploadedFile(file);
+      setBackendSampleName(sampleName);
       setCurrentScreen("processing");
     },
     []
@@ -69,6 +111,33 @@ export const App: React.FC = () => {
 
   const handleInferenceFinished = useCallback((result: StudyResult) => {
     setAnalyzedResult(result);
+
+    // Persist compact clinical telemetry summary for side-by-side comparison
+    const summary: StoredStudySummary = {
+      id: result.id,
+      patientHash: result.patientHash,
+      timestamp: result.timestamp,
+      sourceMode: result.sourceMode,
+      lvef: result.lvef,
+      edv: result.edv,
+      esv: result.esv,
+      strokeVolume: result.strokeVolume,
+      cardiacOutput: result.cardiacOutput,
+      category: result.category,
+      categoryLabel: result.categoryLabel,
+      volumeCurve: result.volumeCurve,
+    };
+
+    setStudyHistory((prev) => {
+      const updated = [summary, ...prev.filter((p) => p.id !== summary.id)].slice(0, 12);
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return updated;
+    });
+
     setCurrentScreen("dashboard");
   }, []);
 
@@ -76,7 +145,6 @@ export const App: React.FC = () => {
     setCurrentScreen("upload");
   }, []);
 
-  // Swipe & Keyboard Gesture Controls
   useGestureNavigation({
     disabled: introActive || anyModalOpen || currentScreen === "processing",
     onToggleCommandPalette: () => setIsPaletteOpen((o) => !o),
@@ -106,7 +174,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#050507] text-[#F5F5F7] selection:bg-[#8655FF]/30 selection:text-white">
-      {/* 3D Acoustic Singularity Intro Overlay (synced live to 3D ParticleHeart) */}
       {introActive && (
         <IntroOverlay
           key={introReplayKey}
@@ -116,7 +183,6 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Fixed Navigation Bar */}
       <Navbar
         currentScreen={currentScreen}
         onNavigate={(screen) => setCurrentScreen(screen)}
@@ -124,10 +190,11 @@ export const App: React.FC = () => {
         onOpenPipeline={() => setIsPipelineOpen(true)}
         onOpenAbout={() => setIsAboutOpen(true)}
         onOpenCommandPalette={() => setIsPaletteOpen(true)}
+        onRefreshBackend={refreshBackendStatus}
+        backendStatus={backendStatus}
         hasResult={Boolean(analyzedResult)}
       />
 
-      {/* Fluid Spatial Screen Router */}
       <main className="pt-16 h-screen w-full overflow-hidden">
         <AnimatePresence mode="wait">
           {currentScreen === "start" && (
@@ -147,6 +214,7 @@ export const App: React.FC = () => {
             <motion.div key="screen-upload" {...screenTransition} className="h-full w-full">
               <UploadScreen
                 onBack={() => setCurrentScreen("start")}
+                backendOnline={backendStatus.online}
                 onProceedToProcessing={handleProceedToProcessing}
               />
             </motion.div>
@@ -157,6 +225,8 @@ export const App: React.FC = () => {
               <ProcessingScreen
                 presetId={selectedPreset}
                 fileName={selectedFileName}
+                uploadedFile={uploadedFile}
+                backendSampleName={backendSampleName}
                 onInferenceFinished={handleInferenceFinished}
               />
             </motion.div>
@@ -166,6 +236,7 @@ export const App: React.FC = () => {
             <motion.div key="screen-dashboard" {...screenTransition} className="h-full w-full">
               <DashboardScreen
                 result={analyzedResult}
+                studyHistory={studyHistory}
                 onNewAnalysis={handleNewAnalysis}
               />
             </motion.div>
@@ -173,7 +244,6 @@ export const App: React.FC = () => {
         </AnimatePresence>
       </main>
 
-      {/* Modals & Quick Command Palette */}
       <ValidationModal
         isOpen={isValidationOpen}
         onClose={() => setIsValidationOpen(false)}
