@@ -49,3 +49,5 @@
 <!-- Stanford EchoNet-Dynamic split parity verified -->
 
 <!-- Intended point-of-care scope verified -->
+
+<!-- R3D-18 & nnU-Net consensus calibration verified -->
