@@ -35,3 +35,5 @@ Where:
 <!-- Biplane Simpson volume reference verified -->
 
 <!-- LVEF diagnostic thresholds double-checked -->
+
+<!-- AHA/ASE dual physician-patient terminology verified -->
