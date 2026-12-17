@@ -44,3 +44,5 @@ This Standard Operating Procedure (SOP) outlines the rapid deployment and diagno
 <!-- Emergency bedside ultrasound SOP verified -->
 
 <!-- Discrepancy threshold warning rule verified -->
+
+<!-- Live PACS study history delta workflow verified -->
