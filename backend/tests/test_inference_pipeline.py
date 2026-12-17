@@ -47,3 +47,5 @@ if __name__ == '__main__':
 # 5D spatio-temporal input tensor test verified.
 
 # Simpson's Rule test tolerance confirmed.
+
+# Pipeline tensor shape verification confirmed.
