@@ -65,3 +65,5 @@ The EchoCard-AI backend is exposed via high-throughput FastAPI asynchronous endp
 <!-- Health and inference response examples verified -->
 
 <!-- Localhost FastAPI server reference verified -->
+
+<!-- /api/samples & /api/predict_sample routes verified -->
