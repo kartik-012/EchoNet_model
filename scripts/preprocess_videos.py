@@ -47,3 +47,5 @@ if __name__ == "__main__":
 # Uniform temporal frame sampling verified.
 
 # Spatial 112x112 resize step verified.
+
+# Temporal uniform frame sampling helper ready.
