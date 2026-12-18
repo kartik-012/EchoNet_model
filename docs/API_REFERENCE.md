@@ -67,3 +67,5 @@ The EchoCard-AI backend is exposed via high-throughput FastAPI asynchronous endp
 <!-- Localhost FastAPI server reference verified -->
 
 <!-- /api/samples & /api/predict_sample routes verified -->
+
+<!-- 32-frame base64 cineloop schema verified -->
