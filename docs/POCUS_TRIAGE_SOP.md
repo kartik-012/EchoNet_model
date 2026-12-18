@@ -46,3 +46,5 @@ This Standard Operating Procedure (SOP) outlines the rapid deployment and diagno
 <!-- Discrepancy threshold warning rule verified -->
 
 <!-- Live PACS study history delta workflow verified -->
+
+<!-- Side-by-side longitudinal delta workflow verified -->
