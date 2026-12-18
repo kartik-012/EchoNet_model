@@ -49,3 +49,5 @@ if __name__ == "__main__":
 # Spatial 112x112 resize step verified.
 
 # Temporal uniform frame sampling helper ready.
+
+# Apical 4-chamber center normalization verified.
