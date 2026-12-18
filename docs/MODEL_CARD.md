@@ -51,3 +51,5 @@
 <!-- Intended point-of-care scope verified -->
 
 <!-- R3D-18 & nnU-Net consensus calibration verified -->
+
+<!-- CUDA GPU inference checkpoint validation verified -->
