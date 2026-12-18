@@ -37,3 +37,5 @@ Where:
 <!-- LVEF diagnostic thresholds double-checked -->
 
 <!-- AHA/ASE dual physician-patient terminology verified -->
+
+<!-- Patient plain-language summary parity verified -->
