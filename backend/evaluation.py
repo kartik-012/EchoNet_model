@@ -18,3 +18,5 @@ def get_metrics():
 # Evaluation payload fallback verified.
 
 # Evaluation JSON payload reader ready.
+
+# Offline metrics loader endpoint verified.
