@@ -88,7 +88,7 @@ body .transport{position:relative}
 .transport .cine-tip img{width:74px;height:74px;object-fit:contain}
 body :is(.transport,.print-zoom,.comparison-tools,.options,.viewer,.cc-controls,.tools) button:enabled {background-image:var(--face);box-shadow:var(--lift)}
 body :is(.cc-card,.viewer.surface,.plot-card,.pdf-panel){box-shadow:var(--rim),0 10px 28px #0002;border-top-color:#c9e4ff36}
-body .cc-ring{border-radius:50%;background:radial-gradient(circle,#0e1320 40%,#1a1c2d 60%,transparent 71%);font-variant-numeric:tabular-nums}
+body .cc-ring{border-radius:50%;background:radial-gradient(circle,#081420 40%,#102b45 60%,transparent 71%);font-variant-numeric:tabular-nums}
 body .split>i{box-shadow:0 0 14px #7fd6ffcc;background:#a0e4ff}
 body .split:focus-within{outline:2px solid var(--ice)}
 body .delta-badge{background:#7fd6ff12;border:1px solid #7fd6ff36;color:#bfeaff;padding:.4em .75em;border-radius:20px;font-variant-numeric:tabular-nums}

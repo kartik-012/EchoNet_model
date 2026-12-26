@@ -228,7 +228,7 @@ const Validation = memo(function Validation() {
               cx={36 + (x * 180) / max}
               cy={144 - (y * 136) / max}
               r="2.2"
-              fill="#d992ff"
+              fill="#92d7ff"
               opacity=".82"
             >
               <title>
@@ -280,7 +280,7 @@ const Measures = memo(function Measures({ s, data }: { s: Result; data?: Pixels 
   const ef = Number(s.lvef.toFixed(1));
   const band = efBand(ef);
   const entries = [
-    ["EDV", s.edv.toFixed(1), "mL", "#db97ff"],
+    ["EDV", s.edv.toFixed(1), "mL", "#97d9ff"],
     ["ESV", s.esv.toFixed(1), "mL", "#4ccfff"],
     ["SV", s.strokeVolume.toFixed(1), "mL", "#57ebca"],
     ["CO", ((s.strokeVolume * s.heartRate) / 1000).toFixed(2), "L/min", "#ffce71"],
@@ -306,7 +306,7 @@ const Measures = memo(function Measures({ s, data }: { s: Result; data?: Pixels 
         <div style={{ "--ef-color": band.color } as React.CSSProperties} title={efGuide}>
           <div className="cc-ring" aria-label={"Estimated LVEF " + s.lvef.toFixed(1) + "%"}>
             <svg viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="60" r="53" stroke="#514263" strokeDasharray="9.4 1" />
+              <circle cx="60" cy="60" r="53" stroke="#39546c" strokeDasharray="9.4 1" />
               <circle
                 cx="60"
                 cy="60"
@@ -399,15 +399,15 @@ function Graph({ values: v, frame, go }: { values: number[]; frame: number; go: 
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
         <defs>
           <linearGradient id="ccGlow" x2="0" y2="1">
-            <stop stopColor="#bb66ff" stopOpacity=".85" />
-            <stop offset="1" stopColor="#ac58ff" stopOpacity=".05" />
+            <stop stopColor="#66c7ff" stopOpacity=".85" />
+            <stop offset="1" stopColor="#58c2ff" stopOpacity=".05" />
           </linearGradient>
         </defs>
         <polygon fill="url(#ccGlow)" points={"0,100 " + path(v, 100, 0, max) + " 100,100"} />
         <polyline
           points={path(v, 100, 0, max)}
           fill="none"
-          stroke="#e3a4ff"
+          stroke="#a4deff"
           strokeWidth="2"
           vectorEffect="non-scaling-stroke"
         />
@@ -700,7 +700,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                                   rx={j ? 15 : 22}
                                   ry={j ? 25 : 34}
                                   transform="rotate(-10 53 58)"
-                                  stroke={j ? "#e29aff" : "#7fffbf"}
+                                  stroke={j ? "#9adaff" : "#7fffbf"}
                                   strokeWidth="1.6"
                                   fill="none"
                                 />
@@ -812,7 +812,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                     a.length ? (
                       <svg key={k} viewBox="0 0 100 30" preserveAspectRatio="none">
                         {k === 0 ? (
-                          <path fill="#d48fff" d={bars} />
+                          <path fill="#8fd6ff" d={bars} />
                         ) : (
                           <>
                             {k === 2 && (
@@ -828,7 +828,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                               fill="none"
                               vectorEffect="non-scaling-stroke"
                               strokeWidth="2"
-                              stroke={k === 1 ? "#60faec" : "#efa3ff"}
+                              stroke={k === 1 ? "#60faec" : "#a3ddff"}
                             />
                           </>
                         )}

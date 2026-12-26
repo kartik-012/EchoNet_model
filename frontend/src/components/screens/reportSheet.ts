@@ -50,10 +50,10 @@ export async function renderSheet(
   canvas.height = Math.round(height * density);
   const c = canvas.getContext("2d")!;
   c.scale(canvas.width / width, canvas.height / height);
-  const ink = "#0c0c18",
-    muted = "#44485f",
-    violet = "#7740ed",
-    rule = "#c7c9dc";
+  const ink = "#081420",
+    muted = "#3b5368",
+    violet = "#155bb7",
+    rule = "#c2d6e1";
   const labels: Array<() => void> = [];
   function text(
     value: string,
@@ -116,16 +116,16 @@ export async function renderSheet(
     [77, 0],
   ])
     c.lineTo(x, logoY + y);
-  c.strokeStyle = "#975eff";
+  c.strokeStyle = "#2177d5";
   c.lineWidth = 3;
   c.lineJoin = "round";
   c.stroke();
   text("EchoNet-AI", 88, logoY + 9, 27, true);
-  line(268, logoY - 15, 268, logoY + 15, "#9196b1");
-  box(292, logoY - 14, 158, 28, 7, "#efe5ff");
-  text(demo ? "DEMO STUDY" : "RESEARCH STUDY", 371, logoY + 5, 14, true, "#48228c", "center");
+  line(268, logoY - 15, 268, logoY + 15, "#87a8bb");
+  box(292, logoY - 14, 158, 28, 7, "#e5f5ff");
+  text(demo ? "DEMO STUDY" : "RESEARCH STUDY", 371, logoY + 5, 14, true, "#164b84", "center");
   text(name, 768, logoY + 6, 16, false, muted, "right", 290);
-  line(32, head, 768, head, "#8b90ac");
+  line(32, head, 768, head, "#80a3b7");
   text("Cardiac analysis report", 30, head + (wide ? 36 : 47), wide ? 32 : 39, true);
   let y = head + (wide ? 50 : 65);
   if (summary) {
@@ -174,7 +174,7 @@ export async function renderSheet(
     pics.forEach((label, j) => {
       const x = 32 + j * (w + 14),
         overlay = label === "AI attention";
-      box(x, y, w, h, 9, "#030306");
+      box(x, y, w, h, 9, "#020507");
       if (scan && (!overlay || heat)) {
         const ratio = Math.min(w / scan.width, h / scan.height);
         const iw = scan.width * ratio,
@@ -208,13 +208,13 @@ export async function renderSheet(
     const max = Math.max(20, Math.ceil(Math.max(...s.volumeCurve.map((v) => v.volumeMl)) / 20) * 20);
     for (let n = 0; n <= 4; n++) {
       const yy = y0 + (h * n) / 4;
-      line(x0, yy, x0 + w, yy, "#dcdeee");
+      line(x0, yy, x0 + w, yy, "#d9e8f1");
       text(String((max * (4 - n)) / 4), x0 - 8, yy + 4, 12, false, muted, "right");
     }
     const last = Math.max(1, s.volumeCurve.length - 1);
     for (const n of [0, 7, 15, 23, 31]) {
       const x = x0 + (w * n) / last;
-      line(x, y0, x, y0 + h, "#dcdeee");
+      line(x, y0, x, y0 + h, "#d9e8f1");
       text(String(n + 1), x, y0 + h + 16, 12, false, muted, "center");
     }
     text("mL", 32, y0 + 10, 12, false, muted);
@@ -228,8 +228,8 @@ export async function renderSheet(
     c.lineTo(x0 + w, y0 + h);
     c.lineTo(x0, y0 + h);
     const wash = c.createLinearGradient(0, y0, 0, y0 + h);
-    wash.addColorStop(0, "#c6a5ff99");
-    wash.addColorStop(1, "#ece4ff55");
+    wash.addColorStop(0, "#a5deff99");
+    wash.addColorStop(1, "#e4f5ff55");
     c.fillStyle = wash;
     c.fill();
     points.forEach(([x, y], j) => {
@@ -248,7 +248,7 @@ export async function renderSheet(
       true,
       muted,
     );
-    box(560, y + 26, 208, chartH - 38, 8, "#faf9ff", "#cec9e2");
+    box(560, y + 26, 208, chartH - 38, 8, "#f9fdff", "#c4dae7");
     rows.forEach(([key, value], j) => {
       const dy = (chartH - 38) / 3;
       const yy = y + 26 + j * dy;
@@ -257,7 +257,7 @@ export async function renderSheet(
       text(value.toFixed(1) + " mL", 753, yy + dy / 2 + 5, 15, true, ink, "right");
     });
   }
-  line(32, footer, 768, footer, "#9398ae");
+  line(32, footer, 768, footer, "#89a7b8");
   text("Research prototype  ·  Not for clinical diagnosis", 32, footer + 25, 12, false, muted);
   text(s.id + "  ·  " + s.timestamp, 768, footer + 25, 12, false, muted, "right", 455);
   if (pdf) {

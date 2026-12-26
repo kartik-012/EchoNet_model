@@ -1,18 +1,18 @@
 .lab.readout[data-view="Clinical"] {
-  --edge: #725a97;
-  --line: #ab8fce54;
-  --lilac: #dfa7ff;
+  --edge: #324f68;
+  --line: #80bde654;
+  --lilac: #90daff;
   --gap: clamp(6px, 0.65vw, 14px);
   --row: clamp(30px, 4.1vh, 54px);
   background:
-    radial-gradient(ellipse at 67% 42%, #2b154645, transparent 68%),
-    radial-gradient(ellipse at 11% 46%, #2813478f, transparent 50%), #0d0919;
+    radial-gradient(ellipse at 67% 42%, #11354c45, transparent 68%),
+    radial-gradient(ellipse at 11% 46%, #0c35548f, transparent 50%), #030913;
   font:
     400 clamp(12px, min(0.99vw, 1.66vh), 21px) / 1.2 "Manrope Variable", "Outfit Variable",
     sans-serif;
-  color: #faf7ff;
+  color: #f7fcff;
   padding: 0 0.55vw;
-  accent-color: #d4a5ff;
+  accent-color: #7fd6ff;
   font-variant-numeric: tabular-nums;
   & .lab-inner {
     height: 100%;
@@ -26,7 +26,7 @@
     padding: 0 1.6vw;
     flex-wrap: nowrap;
     border-bottom: 1px solid var(--line);
-    background: linear-gradient(90deg, #100a20, #27153fc9, #100d1a);
+    background: linear-gradient(90deg, #081420, #102b45c9, #071422);
   }
   & .lab-header > div:first-child {
     display: flex;
@@ -69,7 +69,7 @@
     margin: 0;
     padding-left: 1em;
     border-left: 1px solid var(--line);
-    color: #ebe0ff;
+    color: #e0f4ff;
     max-width: 30vw;
   }
   & .lab-actions {
@@ -81,7 +81,7 @@
   & .transport button:not(.details-deck *) {
     padding: 0.31em 0.75em;
     color: inherit;
-    background: #201931;
+    background: #10253a;
     border-radius: 0.45em;
     border: 1px solid var(--edge);
     font: inherit;
@@ -103,28 +103,28 @@
   }
   & button:hover,
   & select:hover {
-    background-color: #392653;
-    border-color: #c295ff;
+    background-color: #163d5c;
+    border-color: #95d8ff;
   }
   & button:disabled {
     opacity: 0.55;
   }
   & button[aria-pressed="true"],
   & .transport button:first-child {
-    background: linear-gradient(160deg, #b978fb, #792cdd);
-    border-color: #dcadff;
+    background: linear-gradient(160deg, #2573d9, #104aa9);
+    border-color: #ade1ff;
     box-shadow:
       inset 0 1px #fff3,
-      0 0 0.7em #9f67fa42;
+      0 0 0.7em #62c5ff42;
   }
   & .lab-actions button {
     font-size: 0.99em;
     padding: 0.39em 0.95em;
   }
   & .lab-actions .primary {
-    background: linear-gradient(130deg, #d9aaff, #974bef);
-    color: #170926;
-    border-color: #debfff;
+    background: linear-gradient(130deg, #9bd9ff, #51b7f5);
+    color: #031426;
+    border-color: #bfe8ff;
     font-weight: 600;
   }
   & .view-toggle {
@@ -173,11 +173,11 @@
   & .cc-card {
     border: 1px solid var(--edge);
     background:
-      radial-gradient(ellipse at 93% 102%, #46286880, transparent 55%),
-      linear-gradient(148deg, #221733, #100d1f 70%);
+      radial-gradient(ellipse at 93% 102%, #17518080, transparent 55%),
+      linear-gradient(148deg, #102234, #081420 70%);
     box-shadow:
-      0 5px 14px #03010552,
-      inset 0 1px #eee0ff12;
+      0 5px 14px #00030652,
+      inset 0 1px #e0f4ff12;
     border-radius: 0.84em;
     overflow: hidden;
     min-width: 0;
@@ -196,13 +196,13 @@
     gap: 0.5em;
     padding: 0 0.74em;
     white-space: nowrap;
-    background: linear-gradient(115deg, #52366854, #37224887);
+    background: linear-gradient(115deg, #22598554, #173f6087);
     border-bottom: 1px solid var(--line);
   }
   & .cc-card h2 > svg {
     width: 1.18em;
     height: 1.18em;
-    stroke: #ecc1ff;
+    stroke: #c1e8ff;
     stroke-width: 1.8;
   }
   & .cc-card h2 small,
@@ -210,9 +210,9 @@
     display: flex;
     align-items: center;
     gap: 0.45em;
-    border: 1px solid #997bbf;
-    background: #39265260;
-    color: #ebdbff;
+    border: 1px solid #6eaacc;
+    background: #1e3e5a60;
+    color: #dbf2ff;
     border-radius: 0.46em;
     font-size: 0.64em;
     padding: 0.22em 0.65em;
@@ -272,7 +272,7 @@
   }
   & .cc-ef-status small {
     margin-top: .45em;
-    color: #ddd3f1;
+    color: #cfe7f5;
   }
   & .cc-ef .cc-ring b {
     color: var(--ef-color);
@@ -335,7 +335,7 @@
   }
   & :is(.cc-hemo, .cc-quality) > div > div,
   & .cc-validation aside div {
-    background: linear-gradient(130deg, #ffffff0e, #a269e211);
+    background: linear-gradient(130deg, #ffffff0e, #5abaf111);
     border: 1px solid var(--line);
     border-radius: 0.56em;
     padding: 0.36em 0.73em;
@@ -406,7 +406,7 @@
   & .cc-modes {
     display: flex;
     margin-left: auto;
-    background: #281e39;
+    background: #132c44;
     border: 1px solid var(--line);
     border-radius: 0.4em;
   }
@@ -430,7 +430,7 @@
     border-radius: 0.5em;
     border: 1px solid var(--edge);
     overflow: hidden;
-    background: #2e223e;
+    background: #142e46;
     min-height: 0;
   }
   & .cc-matrix h3 {
@@ -513,7 +513,7 @@
     padding: 0.12em 0.46em;
   }
   & .cc-zoom button:last-child b {
-    color: #ed9cff;
+    color: #9cdbff;
   }
   & .cc-colorbar {
     position: absolute;
@@ -542,7 +542,7 @@
     border-radius: 0.47em;
     margin: 0 0.56em 0.56em;
     justify-content: space-evenly;
-    background: #100c1c9c;
+    background: #09151f9c;
     border: 1px solid var(--line);
     font-size: 0.93em;
   }
@@ -570,7 +570,7 @@
   & .cc-center.cc-full {
     position: fixed;
     inset: 0;
-    background: #0d0919;
+    background: #030913;
     z-index: 80;
     padding: 1vw;
     grid-template-rows: minmax(0, 72fr) minmax(0, 28fr);
@@ -616,12 +616,12 @@
     width: 100%;
     min-width: 0;
     border-radius: 0.28em;
-    border-color: #654279;
-    background: #040305;
+    border-color: #366085;
+    background: #030405;
   }
   & .cc-film button[aria-current="true"] {
-    border: 2px solid #e8aaff;
-    box-shadow: 0 0 0.8em #c966ff;
+    border: 2px solid #aae0ff;
+    box-shadow: 0 0 0.8em #66c7ff;
     z-index: 1;
   }
   & .cc-film img {
@@ -645,7 +645,7 @@
   & .cc-lines button {
     position: absolute;
     background: #86ffd7;
-    color: #151126;
+    color: #0d1c2a;
     bottom: 0;
     transform: translateX(-50%);
     font-size: 0.76em;
@@ -653,7 +653,7 @@
     padding: 0 0.3em;
   }
   & .cc-lines button:last-of-type {
-    background: #e8adff;
+    background: #ade1ff;
   }
   & .cc-lines .cc-pin {
     top: 0;
@@ -668,15 +668,15 @@
     top: -33%;
     height: 133%;
     width: 2px;
-    background: #deb3ff;
-    box-shadow: 0 0 8px #b25aff;
+    background: #b3e3ff;
+    box-shadow: 0 0 8px #5ac2ff;
     pointer-events: none;
   }
   & .cc-head b {
     position: absolute;
     transform: translate(-50%, -100%);
-    color: #130824;
-    background: #e8bcff;
+    color: #041728;
+    background: #bce6ff;
     border-radius: 4px;
     padding: 0 0.48em;
     font-size: 0.85em;
@@ -708,7 +708,7 @@
   & .cc-graph {
     margin: 1.84em 1.5em 1.7em 3.54em;
     position: relative;
-    background: repeating-linear-gradient(#efdcff35 0 1px, transparent 1px 25%);
+    background: repeating-linear-gradient(#dcf2ff35 0 1px, transparent 1px 25%);
     border-bottom: 1px solid #ddd;
     border-left: 1px solid #ddd;
   }
@@ -730,7 +730,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: #d89eff;
+    background: #9edbff;
     border: 1px solid white;
     transform: translate(-50%, 50%);
   }
@@ -799,7 +799,7 @@
     overflow: hidden;
   }
   & .cc-mini button:nth-child(2) div {
-    border: 2px solid #ebadff;
+    border: 2px solid #ade1ff;
   }
   & .cc-mini img + img {
     opacity: 0.8;
@@ -822,7 +822,7 @@
     grid-template-rows: 100%;
   }
   & .cc-refs button:hover {
-    background: #ca96ff11;
+    background: #96d8ff11;
   }
   & .cc-refs img {
     width: 100%;
@@ -837,7 +837,7 @@
     font-size: 0.88em;
     font-style: normal;
     margin-top: 0.25em;
-    color: #cdc1df;
+    color: #bbd6e5;
   }
   & .cc-refs strong {
     color: #8bffd5;
@@ -849,7 +849,7 @@
     font-weight: 550;
   }
   & .cc-refs span:last-child {
-    color: #ecabff;
+    color: #abe0ff;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -865,7 +865,7 @@
   & .cc-validation svg[role] {
     width: 73%;
     height: 100%;
-    fill: #f4ddff;
+    fill: #ddf3ff;
     font-size: 11px;
     text-anchor: middle;
   }
@@ -907,10 +907,10 @@
   & .cc-footer svg {
     width: 1.4em;
     height: 1.4em;
-    color: #dfbaff;
+    color: #bae6ff;
   }
   & .cc-dialog {
-    background: #181025;
+    background: #0c1b29;
     color: white;
     margin: auto;
     padding: 1.2em;
@@ -919,7 +919,7 @@
     width: min(94vw, 440px);
   }
   & .cc-dialog::backdrop {
-    background: #05020cbf;
+    background: #01070dbf;
     backdrop-filter: blur(6px);
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -981,7 +981,7 @@
     overflow-wrap: anywhere;
   }
   & .cc-dialog p {
-    color: #dec6fc;
+    color: #c3e9ff;
   }
   @media (prefers-reduced-motion: no-preference) {
     & .cc-ring circle:last-child {
@@ -1183,7 +1183,7 @@
     color: #eee;
   }
   & .cc-refs em {
-    color: #d6cce2;
+    color: #c7dbe7;
   }
   & .cc-refs strong {
     color: #91eed2;
@@ -1205,18 +1205,18 @@
     inset: 0;
     z-index: 0;
     border-radius: inherit;
-    background: linear-gradient(160deg, #b970ff, #7824ce);
-    box-shadow: inset 0 1px #fff4, 0 0 0.7em #9f67fa42;
+    background: linear-gradient(160deg, #2469ce, #11469d);
+    box-shadow: inset 0 1px #fff4, 0 0 0.7em #62c5ff42;
   }
   & .cc-modes button[aria-pressed="true"],
   & .view-toggle button[aria-pressed="true"] {
     background: transparent !important;
-    border-color: #edbdff;
+    border-color: #bde7ff;
   }
   & .view-toggle-pill {
-    background: linear-gradient(160deg, #b970ff, #7824ce);
+    background: linear-gradient(160deg, #2469ce, #11469d);
     border-radius: 0.35em;
-    box-shadow: inset 0 1px #fff4, 0 0 0.7em #9f67fa42;
+    box-shadow: inset 0 1px #fff4, 0 0 0.7em #62c5ff42;
   }
   & .view-toggle button[aria-pressed="true"] {
     color: white;
@@ -1261,7 +1261,7 @@
     max-height: 1.65em;
   }
   & .cc-lines button:nth-of-type(2) {
-    background: #deb4ff;
+    background: #b4e3ff;
   }
   & .cc-view .cc-zoom {
     transform-origin: var(--cx, 50%) var(--cy, 50%);
@@ -1280,14 +1280,14 @@
     font-size: 0.85em;
   }
   & .cc-controls .transport button[aria-pressed="true"] {
-    background: #3a234f;
-    color: #e2a4ff;
+    background: #1b3b57;
+    color: #a4deff;
   }
   & .cc-zoom button:hover {
-    background: #d1adff14;
+    background: #ade1ff14;
   }
   & .cc-mini button:hover div {
-    border-color: #cd8fff;
+    border-color: #8fd6ff;
   }
   & .cc-graph > div {
     transition: left 0.085s linear;
@@ -1354,8 +1354,8 @@
     padding: 0.2em 0.32em;
   }
   & .cc-matrix h3 button:first-child {
-    background: #30213e;
-    color: #edd4ff;
+    background: #1b3144;
+    color: #d4efff;
     font-size: 0.77em;
   }
   & .cc-dialog {

@@ -11,6 +11,16 @@
   background: radial-gradient(ellipse at 60% 45%, #17162d55, transparent 70%), #07080d;
 }
 .lab {
+  --lilac: #90daff;
+  --report-action-light: #459aff29;
+  --report-action-rim: #c8eeff88;
+  --report-action-base: #11469d;
+  --report-action-top: #2469ce;
+  --report-selected-face: #165b9370;
+  --report-selected-edge: #70caff88;
+  --report-selected-text: #c3ecff;
+  --report-hover-face: #122e47;
+  --report-hover-edge: #8bd7ff;
   height: 100%;
   overflow: auto;
   padding: clamp(16px, 2.4vh, 36px) 3.4vw;
@@ -132,19 +142,19 @@
   height: 1.15em;
 }
 :is(.lab, .studio, .inference-room) :is(button, .btn):hover {
-  border-color: #bca5ff;
-  background: #242039;
+  border-color: var(--report-hover-edge, #bca5ff);
+  background: var(--report-hover-face, #242039);
 }
 :is(.lab, .studio) button[aria-pressed="true"]:not(.details-deck *) {
-  color: #dac7ff;
-  border-color: #bd95ff88;
-  background: #42277670;
+  color: var(--report-selected-text, #dac7ff);
+  border-color: var(--report-selected-edge, #bd95ff88);
+  background: var(--report-selected-face, #42277670);
 }
 :is(.lab, .studio) button.primary:not(.details-deck *) {
-  background: linear-gradient(150deg, #ac85ff, #6930e6);
+  background: linear-gradient(150deg, var(--report-action-top, #ac85ff), var(--report-action-base, #6930e6));
   box-shadow:
-    inset 0 1px 2px #ead4ff88,
-    0 4px 24px #7d49ff29;
+    inset 0 1px 2px var(--report-action-rim, #ead4ff88),
+    0 4px 24px var(--report-action-light, #7d49ff29);
   font-weight: 600;
 }
 .lab button:disabled {
@@ -187,7 +197,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  background: #010103;
+  background: #010203;
   border-radius: 9px;
   overflow: hidden;
 }
@@ -217,7 +227,7 @@
   align-content: center;
   text-align: center;
   border-radius: 50%;
-  background: conic-gradient(#ad83ff var(--result), #303244 0);
+  background: conic-gradient(#83d2ff var(--result), #2a3b4a 0);
   position: relative;
   isolation: isolate;
 }
@@ -226,7 +236,7 @@
   position: absolute;
   inset: 7%;
   z-index: -1;
-  background: #12131f;
+  background: #0f1922;
   border-radius: inherit;
 }
 .meter strong {
@@ -245,7 +255,7 @@
   padding-top: 1vh;
 }
 .model-notes > div {
-  color: #c2bfd3;
+  color: #b9cdd9;
   line-height: 2;
 }
 .model-notes b {
@@ -321,7 +331,7 @@
 }
 .viewer:fullscreen {
   padding: 3vw;
-  background: #06070c;
+  background: #05090d;
 }
 .explain-grid,
 .export-grid {
@@ -338,7 +348,7 @@
   position: absolute;
   top: 1em;
   left: 1em;
-  background: #0b0b14c9;
+  background: #091016c9;
   border: 1px solid var(--edge);
   padding: 0.4em 0.9em;
   border-radius: 8px;
@@ -363,7 +373,7 @@
   height: 34px;
   padding: 6px;
   border-radius: 50%;
-  background: #9360ff;
+  background: #60c5ff;
   box-shadow: 0 0 0 2px white;
 }
 .options {
@@ -396,7 +406,7 @@
   flex: 1;
   padding: 0;
   border: none;
-  background: #a988ee;
+  background: #7cccfa;
   border-radius: 3px;
 }
 .lab .activity-bars button[aria-pressed="true"]:not(.details-deck *) {
@@ -441,7 +451,7 @@
   position: relative;
   height: 100%;
   min-height: 0;
-  background: radial-gradient(ellipse, #28224870, transparent 70%);
+  background: radial-gradient(ellipse, #1b374f70, transparent 70%);
 }
 .patient img {
   height: 95%;
@@ -456,7 +466,7 @@
   width: 18%;
   height: 28%;
   border-radius: 50%;
-  background: radial-gradient(#e1bfff9c, #bc84ff40, transparent 70%);
+  background: radial-gradient(#bfe8ff9c, #84d2ff40, transparent 70%);
   transform: scale(0.82);
   transition: transform 0.55s;
 }
@@ -494,14 +504,14 @@
   overflow: auto;
   text-align: center;
   position: relative;
-  background: #050509;
+  background: #04070a;
   border-radius: 16px;
   padding: 16px;
 }
 .paper {
   margin: auto;
   background: white;
-  color: #191a2b;
+  color: #15232f;
   padding: 30px;
   display: flex;
   flex-direction: column;
@@ -514,11 +524,11 @@
   font-size: 26px;
 }
 .paper small {
-  color: #525169;
+  color: #475e73;
 }
 .paper h3,
 .paper b {
-  color: #6540bc;
+  color: #2d83cf;
 }
 .paper-pics {
   display: flex;
@@ -536,7 +546,7 @@
   bottom: 0;
   justify-content: center;
   margin: auto;
-  background: #10111cdd;
+  background: #0d171fdd;
   width: fit-content;
   border-radius: 10px;
 }
@@ -546,7 +556,7 @@
   z-index: 55;
   display: grid;
   place-items: center;
-  background: #010108bb;
+  background: #000509bb;
   backdrop-filter: blur(10px);
 }
 .confirm-shade p {
@@ -659,7 +669,7 @@
 .view-toggle {
   display: flex;
   position: relative;
-  border: 1px solid #bca5ff46;
+  border: 1px solid #a5deff46;
   border-radius: 13px;
   padding: 3px;
 }
@@ -681,19 +691,19 @@
   inset: 0;
   z-index: 0;
   border-radius: 9px;
-  background: linear-gradient(135deg, #d8c4ff, #ab8aff);
-  box-shadow: inset 0 1px #ffffff88, 0 2px 12px #8a5aff44;
+  background: linear-gradient(135deg, #c4e9ff, #8ad4ff);
+  box-shadow: inset 0 1px #ffffff88, 0 2px 12px #5ac2ff44;
 }
 .lab .view-toggle button[aria-pressed="true"]:not(.details-deck *) {
   background: transparent;
-  color: #130d21;
+  color: #0a1824;
 }
 .lab .paper {
   transform-origin: top left;
   justify-content: space-between;
 }
 .lab .paper small {
-  color: #54526d;
+  color: #486177;
   overflow-wrap: anywhere;
 }
 .lab .paper b svg {
@@ -738,7 +748,7 @@
   height: 80vh;
 }
 .lab .compare-grid .viewer:first-child em {
-  color: #c9acff;
+  color: #ace1ff;
 }
 @media (min-width: 901px) {
   .lab .compare-grid {
@@ -748,7 +758,7 @@
 @media (max-width: 600px) {
   .patient figure b {
     top: 78%;
-    background: #19162cbb;
+    background: #122230bb;
     padding: 6px;
     border-radius: 7px;
   }

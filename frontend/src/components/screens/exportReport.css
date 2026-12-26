@@ -1,6 +1,6 @@
 .lab[data-view="Export PDF"] {
   padding: 2.6vh 3.25vw 0.8vh;
-  background: radial-gradient(ellipse at 34% 42%, #171b3099, transparent 60%), #060810;
+  background: radial-gradient(ellipse at 34% 42%, #12253599, transparent 60%), #060810;
 }
 .export-desk {
   display: grid;
@@ -50,9 +50,9 @@
 .print-zoom {
   display: flex;
   align-items: center;
-  border: 1px solid #51556b;
+  border: 1px solid #476075;
   border-radius: 99px;
-  background: linear-gradient(#212431, #0e111c);
+  background: linear-gradient(#1c2a36, #0e111c);
   justify-self: center;
   padding: 0.12em 0.45em;
 }
@@ -64,15 +64,15 @@
 .lab .export-desk .print-zoom button:hover,
 .lab .export-desk .pdf-panel header button:hover,
 .lab .print-zoom button[aria-pressed="true"] {
-  background: #453966;
+  background: #2f5270;
 }
 .lab .export-desk .print-zoom select {
-  border-inline: 1px solid #56596c;
+  border-inline: 1px solid #4c6276;
   border-radius: 0;
   padding: 0.06em 0.6em;
 }
 .print-zoom option {
-  background: #10101b;
+  background: #0d161e;
 }
 .pdf-panel {
   display: flex;
@@ -80,9 +80,9 @@
   min-width: 0;
   margin: 6px 0 calc(3.1em + 0.65vh);
   padding: 1.15em 1.25em 1.3em;
-  border: 1px solid #484c63;
+  border: 1px solid #3f576c;
   border-radius: 1.12em;
-  background: linear-gradient(135deg, #121521, #0a0c16 60%, #10111c);
+  background: linear-gradient(135deg, #121521, #081118 60%, #0d171f);
   box-shadow:
     inset 0 1px #ffffff08,
     0 14px 42px #0003;
@@ -91,14 +91,14 @@
   display: flex;
   align-items: center;
   gap: 0.55em;
-  border-bottom: 1px solid #54586e;
+  border-bottom: 1px solid #4a6378;
   padding-bottom: 0.9em;
 }
 .pdf-panel header > svg {
   width: 2em;
   height: 2em;
   margin: 0 0.35em;
-  color: #dedced;
+  color: #d9e8f0;
 }
 .lab .pdf-panel header h1 {
   font-size: 1.72em;
@@ -107,11 +107,11 @@
 }
 .lab .pdf-panel header button {
   padding: 0.36em;
-  color: #d5d1e3;
+  color: #cddee7;
 }
 .pdf-panel fieldset {
   padding: 0 0.7em 1.28em;
-  border-bottom: 1px solid #54586e;
+  border-bottom: 1px solid #4a6378;
   margin-top: 1em;
   display: grid;
   gap: 1em;
@@ -126,13 +126,13 @@
   display: grid;
   grid-template-columns: 32% 68%;
   align-items: center;
-  color: #e3e3f2;
+  color: #e0edf5;
 }
 .lab .pdf-panel fieldset :is(select, button) {
   font-size: 0.94em;
   min-width: 0;
-  background: #10121d;
-  border: 1px solid #52566c;
+  background: #0d1720;
+  border: 1px solid #486176;
   border-radius: 0.58em;
   padding: 0.45em 0.57em;
 }
@@ -150,10 +150,10 @@
   transform: rotate(90deg);
 }
 .lab .pdf-panel .orientation button[aria-pressed="true"] {
-  background: linear-gradient(130deg, #d9c4ff, #ad83ff);
-  color: #180c2b;
-  border-color: #d4bbff;
-  box-shadow: 0 0 15px #8350f42a;
+  background: linear-gradient(130deg, #c4e9ff, #83d2ff);
+  color: #081d2f;
+  border-color: #bbe6ff;
+  box-shadow: 0 0 15px #45bbff2a;
 }
 .print-checks {
   display: grid;
@@ -167,18 +167,18 @@
   align-items: center;
   cursor: pointer;
   padding: 0.47em 0.5em;
-  border-bottom: 1px solid #32354a;
+  border-bottom: 1px solid #2b3f51;
 }
 .print-checks label:last-child {
   border: 0;
 }
 .print-checks label:hover {
-  background: #aa89ff0a;
+  background: #89d4ff0a;
 }
 .print-checks input {
   width: 1.4em;
   height: 1.4em;
-  accent-color: #b38aff;
+  accent-color: #8ad4ff;
   cursor: pointer;
   flex: none;
 }
@@ -186,7 +186,7 @@
   width: 1.8em;
   height: 1.8em;
   stroke-width: 1.4;
-  color: #d8d2ef;
+  color: #cee6f3;
   flex: none;
 }
 .print-checks span {
@@ -197,7 +197,7 @@
   display: block;
   font-size: 0.8em;
   margin-top: 0.15em;
-  color: #c8c9da;
+  color: #c3d5df;
 }
 .print-checks input:not(:checked) ~ * {
   opacity: 0.58;
@@ -206,10 +206,10 @@
   font-size: 1.22em;
   border-radius: 0.56em;
   padding: 0.58em;
-  background: linear-gradient(165deg, #ac83ff, #7743ed);
+  background: linear-gradient(165deg, #83d2ff, #31b3ff);
   box-shadow:
-    inset 0 1px 2px #dec9ff99,
-    0 6px 25px #6839c529;
+    inset 0 1px 2px #c9ebff99,
+    0 6px 25px #2585d929;
 }
 .pdf-panel > small {
   margin-bottom: 0.6em;

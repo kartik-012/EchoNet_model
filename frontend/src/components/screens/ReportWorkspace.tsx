@@ -234,8 +234,8 @@ function Curve({
         <svg viewBox="0 0 1000 116" preserveAspectRatio="none">
           <defs>
             <linearGradient id={clinical ? "clinicalFade" : "volFade"} x2="0" y2="1">
-              <stop stopColor="#aa84ff" stopOpacity=".42" />
-              <stop offset="1" stopColor="#9564ff" stopOpacity=".02" />
+              <stop stopColor="#84d2ff" stopOpacity=".42" />
+              <stop offset="1" stopColor="#64c6ff" stopOpacity=".02" />
             </linearGradient>
           </defs>
           {(clinical ? [10, 35, 60, 85, 110] : [8, 33.5, 59, 84.5, 110]).map((y) => (
@@ -251,7 +251,7 @@ function Curve({
                 <polyline
                   key={k}
                   points={points(s)}
-                  stroke={k ? "#58dfec" : "#b394ff"}
+                  stroke={k ? "#58dfec" : "#94d8ff"}
                   strokeWidth="2.5"
                   vectorEffect="non-scaling-stroke"
                   fill="none"
@@ -267,7 +267,7 @@ function Curve({
           )}
           <path
             d={"M" + x + " 0v110"}
-            stroke={independent ? "#b394ff" : "white"}
+            stroke={independent ? "#94d8ff" : "white"}
             strokeWidth="1.4"
             vectorEffect="non-scaling-stroke"
           />

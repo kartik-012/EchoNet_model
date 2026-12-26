@@ -1,6 +1,6 @@
 .lab.review {
   padding: 2.4vh 3.4vw 1.5vh;
-  --pane: linear-gradient(120deg, #10121cec, #0b0d16f7);
+  --pane: linear-gradient(120deg, #0d171fec, #091118f7);
 }
 .lab.review[data-view="Grad-CAM"] {
   padding-inline: 2.5vw;
@@ -15,10 +15,10 @@
 }
 .review .lab-header .lab-actions button[title] {
   padding: 0.59em;
-  color: #d7caf7;
+  color: #c5e8fc;
 }
 .lab.review button.review-back {
-  color: #d8baff;
+  color: #bae6ff;
   background: none;
   border: none;
   border-right: 1px solid var(--edge);
@@ -63,16 +63,16 @@
   background: var(--soft);
 }
 .review .split i {
-  box-shadow: 0 0 10px #eeeaff80;
+  box-shadow: 0 0 10px #eaf7ff80;
 }
 .review .split i svg {
-  background: linear-gradient(120deg, #ad8bff, #7746e7);
+  background: linear-gradient(120deg, #8bd4ff, #33b1fa);
   box-shadow:
-    0 0 0 1.5px #eee7ff,
-    0 0 20px #8d50ff80;
+    0 0 0 1.5px #e7f6ff,
+    0 0 20px #50bfff80;
 }
 .review .split:focus-within i svg {
-  outline: 3px solid #c5aeff;
+  outline: 3px solid #aee1ff;
   outline-offset: 3px;
 }
 .lab.review .transport {
@@ -82,7 +82,7 @@
   padding: 0.7em 1em;
 }
 .lab.review .transport button:first-child {
-  background: linear-gradient(130deg, #6840bf, #8553ed);
+  background: linear-gradient(130deg, #2d96d2, #41b9ff);
   color: white;
   padding: 0.33em 1em;
 }
@@ -131,7 +131,7 @@
 .review .lv-settings > div {
   display: flex;
   padding: 3px;
-  background: #070813;
+  background: #050e15;
   border: 1px solid var(--edge);
   border-radius: 11px;
 }
@@ -141,12 +141,12 @@
   background: transparent;
   padding: .44em;
   border: 0;
-  color: #bab4d3;
+  color: #adcada;
   border-radius: 8px;
 }
 .lab.review .lv-settings button[aria-pressed="true"] {
-  background: linear-gradient(120deg,#bca1ff,#9465fa);
-  color: #150f28;
+  background: linear-gradient(120deg,#a1ddff,#60c5ff);
+  color: #0b1d2c;
   font-weight: 600;
 }
 @media (max-height: 880px) {
@@ -173,7 +173,7 @@
   padding: 0.4em;
   font-size: 0.56em;
   background: none;
-  color: #cfbcff;
+  color: #bce6ff;
 }
 .review .options label {
   font-size: 1.18em;
@@ -197,7 +197,7 @@
   height: 1.54em;
   padding: 0.16em;
   border-radius: 2em;
-  background: #39394b;
+  background: #324352;
   margin-left: auto;
   display: block;
 }
@@ -209,11 +209,11 @@
   height: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
-  box-shadow: 0 1px 5px #19113266;
+  box-shadow: 0 1px 5px #0c233766;
 }
 .review .options input:checked,
 .review .comparison-tools button[aria-pressed="true"] i {
-  background: linear-gradient(120deg, #ab83ff, #6f37ec);
+  background: linear-gradient(120deg, #83d2ff, #24afff);
 }
 .review .options input:checked:before,
 .review .comparison-tools button[aria-pressed="true"] i:before {
@@ -223,14 +223,14 @@
   display: none;
 }
 .review .transport button[aria-pressed="true"] {
-  color: #c8aeff;
+  color: #aee1ff;
 }
 .review .options .spectrum {
   height: 1.2em;
   margin-top: 3.2vh;
   border: 1px solid #ffffff59;
   position: relative;
-  background: linear-gradient(90deg, #000080, #00f, #00caff, #55ffab, #fff000, #ff4f00, #900);
+  background: linear-gradient(90deg, #004480, #00f, #00caff, #55ffab, #fff000, #ff4f00, #900);
 }
 .review .spectrum:before {
   content: "";
@@ -252,7 +252,7 @@
   min-height: 48px;
 }
 .lab.review .activity-bars button {
-  background: linear-gradient(#c8a2ff, #8759e7);
+  background: linear-gradient(#a2ddff, #48b7f8);
   min-width: 0;
   transform-origin: bottom;
 }
@@ -318,9 +318,9 @@
   font-weight: 550;
 }
 .lab.review .compare-grid .viewer:first-child em {
-  background: #251933;
-  color: #d8a4ff;
-  border-color: #c18fff47;
+  background: #142738;
+  color: #a4deff;
+  border-color: #8fd6ff47;
 }
 .lab.review .compare-grid .transport {
   padding: 0.05em 0.35em 0.56em;
@@ -380,7 +380,7 @@
   opacity: 0.14;
 }
 .review .curve polyline {
-  filter: drop-shadow(0 0 4px #ac8aff45);
+  filter: drop-shadow(0 0 4px #8ad4ff45);
 }
 .review .curve .flexline > span {
   font-variant-numeric: tabular-nums;
@@ -392,7 +392,7 @@
   height: 85vh;
 }
 .lab.review .viewer:fullscreen {
-  background: #080810;
+  background: #060c12;
 }
 @media (max-width: 1100px) {
   .review .comparison-tools select {
