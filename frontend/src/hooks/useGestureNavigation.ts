@@ -5,6 +5,7 @@ interface GestureNavigationOptions {
   onSwipeRight?: () => void;
   onToggleCommandPalette?: () => void;
   onSelectScreenIndex?: (index: number) => void;
+  shortcuts?: Record<string, (() => void) | undefined>;
   disabled?: boolean;
 }
 
@@ -18,6 +19,7 @@ export function useGestureNavigation({
   onSwipeRight,
   onToggleCommandPalette,
   onSelectScreenIndex,
+  shortcuts,
   disabled = false,
 }: GestureNavigationOptions) {
   const touchStartRef = useRef<{ x: number; y: number; time: number; blocked: boolean }>({
@@ -33,17 +35,19 @@ export function useGestureNavigation({
       const isTyping =
         target &&
         (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" || target.tagName === "TEXTAREA" ||
           target.isContentEditable);
 
-      if(document.querySelector('[role="dialog"]') || document.fullscreenElement) return;
+      if(document.querySelector('dialog[open], [role="dialog"]') || document.fullscreenElement) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         onToggleCommandPalette?.();
         return;
       }
 
-      if (disabled || isTyping) return;
+      if (disabled || isTyping || e.repeat || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const action = shortcuts?.[e.key.toLowerCase()];
+      if (action) { e.preventDefault(); action(); return; }
 
       if (!e.metaKey && !e.ctrlKey && !e.altKey && ["1", "2", "3", "4"].includes(e.key)) {
         onSelectScreenIndex?.(Number(e.key) - 1);
@@ -51,20 +55,23 @@ export function useGestureNavigation({
     };
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (disabled || e.touches.length !== 1 || document.querySelector('[role="dialog"]')) {
+      if (disabled || e.touches.length !== 1 || document.querySelector('dialog[open], [role="dialog"]')) {
         touchStartRef.current.blocked=true;
         return;
       }
       const target = e.target as HTMLElement | null;
       const blocked = Boolean(
-        target?.closest("canvas, input[type='range'], [data-no-swipe='true']")
+        target?.closest("canvas, button, a, input, select, textarea, video, [contenteditable], [role=slider], [role=button], .pacs-scroll, [data-no-swipe='true']")
       );
 
+      const scrolling = e.composedPath().some(node => node instanceof HTMLElement &&
+        node !== document.body && /auto|scroll/.test(getComputedStyle(node).overflowX + getComputedStyle(node).overflowY) &&
+        (node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight));
       touchStartRef.current = {
         x: e.touches[0].clientX,
         y: e.touches[0].clientY,
         time: performance.now(),
-        blocked,
+        blocked: blocked || scrolling,
       };
     };
 
@@ -94,5 +101,5 @@ export function useGestureNavigation({
       window.removeEventListener("touchstart", handleTouchStart);
       window.removeEventListener("touchend", handleTouchEnd);
     };
-  }, [disabled, onSelectScreenIndex, onSwipeLeft, onSwipeRight, onToggleCommandPalette]);
+  }, [disabled, shortcuts, onSelectScreenIndex, onSwipeLeft, onSwipeRight, onToggleCommandPalette]);
 }

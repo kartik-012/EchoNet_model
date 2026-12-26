@@ -1,3 +1,4 @@
+import { Recovery } from "../Recovery";
 import "./inferenceScene.css";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import React, { useEffect, useState } from "react";
@@ -67,9 +68,9 @@ export function ProcessingScreen({
         <div className="process-wrap">
           <h1>AI inference</h1>
           <p>Illustrative pipeline · {props.fileName}</p>
-          <React.Suspense fallback={<div className="inference-art" />}>
+          <Recovery label="Inference visualization"><React.Suspense fallback={<div className="inference-art" />}>
             <InferenceScene frames={props.frames} active={visible} />
-          </React.Suspense>
+          </React.Suspense></Recovery>
 
           {visible && <InferenceRun {...props} active={active} />}
         </div>
@@ -77,8 +78,8 @@ export function ProcessingScreen({
     </div>
   );
 }
-const estimatedPercent = (ms: number) => Math.floor(94 * (1 - Math.exp(-ms / 1550)));
 function InferenceRun({
+  frames,
   active,
   presetId,
   uploadedFile,
@@ -89,26 +90,17 @@ function InferenceRun({
 }: ProcessingScreenProps & { active: boolean }) {
   const [error, setError] = useState("");
   const [hold, setHold] = useState(false);
-  const holdRef = React.useRef(hold);
-  React.useLayoutEffect(() => { holdRef.current = hold; }, [hold]);
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<StudyResult>();
   const [sent, setSent] = useState(false);
   useEffect(() => {
     if (!active || !result || hold) return;
-    const id = setTimeout(() => onInferenceFinished(result), 1700);
+    const id = setTimeout(() => onInferenceFinished(result), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 380);
     return () => clearTimeout(id);
   }, [active, result, hold, onInferenceFinished]);
   useEffect(() => {
     const start = performance.now();
-    let previous = -1;
-    const timer = setInterval(() => {
-      const elapsed = Math.round(performance.now() - start);
-      const percent = estimatedPercent(elapsed);
-      if (percent === previous && !holdRef.current) return;
-      previous = percent;
-      setElapsed(elapsed);
-    }, 62);
+    const timer = setInterval(() => setElapsed(Math.round(performance.now()-start)), 500);
     const controller = new AbortController();
     const { signal } = controller;
     // Defer dispatch until the component has survived the StrictMode mount check.
@@ -139,12 +131,11 @@ function InferenceRun({
     };
   }, [uploadedFile, backendSampleName, presetId, onInferenceFinished]);
 
-  // Let the incoming report lay out once the study slide has settled.
+  // Lay out the report during the brief completion transition.
   useEffect(() => {
     if (!active || !result) return;
-    const timer = setTimeout(() => onPrepared(result), Math.max(0, 860 - elapsed));
-    return () => clearTimeout(timer);
-  }, [active, result, elapsed, onPrepared]);
+    onPrepared(result);
+  }, [active, result, onPrepared]);
 
   // Prepare the clinical motion maps in parallel with the completion animation.
   useEffect(() => {
@@ -153,13 +144,13 @@ function InferenceRun({
       .then(({preparePixels}) => preparePixels(result))
       .catch(() => {}); // The viewer can retry on mount.
   }, [result]);
-  const progress = result ? 100 : estimatedPercent(elapsed);
-  const stage = result ? 4 : sent ? 2 : 0;
+  const stage = error ? -1 : result ? 4 : sent ? 2 : 0;
   return (
-    <div className="process-progress">
+    <div className="process-progress" data-state={error ? "error" : result ? "ready" : "waiting"}>
+      <svg className="request-wave" viewBox="0 0 160 30" aria-hidden="true"><path d="M0 16H35l4 -4 4 4h10l5 9 6 -22 6 24 5 -11h19q6 -10 12 0h54"/></svg>
       <div>
         <h2>{error ? "Processing stopped" : result ? "Report ready" : "Analyzing cardiac motion"}</h2>
-        <strong>{!error && progress + "%" + (result ? "" : " estimated")}</strong>
+        <strong>{!error && (result ? "Ready" : (elapsed / 1000).toFixed(1) + " s")}</strong>
         {error ? (
           <button onClick={onBack}>Return to study</button>
         ) : result && hold ? (
@@ -177,15 +168,15 @@ function InferenceRun({
         className="completion-track"
         role="progressbar"
         aria-label="Inference progress"
-        aria-valuenow={progress}
-        aria-valuetext={progress + "%" + (result ? "" : " estimated")}
+        aria-busy={!result && !error}
+        aria-valuetext={error || (result ? "Ready" : "Waiting for inference")}
       >
-        <i style={{ transform: "scaleX(" + progress / 100 + ")" }} />
+        <i className={error ? "halted" : result ? "complete" : "pending"} />
       </div>
       <div className="flow-steps">
-        {["Study received", "Frames sampled", "Feature extraction", "Report"].map((label, i) => (
+        {["Video selected", "32-frame preview", "Inference request", "Report"].map((label, i) => (
           <span key={label} className={stage === i ? "running" : ""}>
-            {stage > i ? <Check size={16} /> : <i />}
+            {(stage > i && (i !== 1 || frames.length >= 32 || result)) ? <Check size={16} /> : <i />}
             {label}
           </span>
         ))}

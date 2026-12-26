@@ -125,7 +125,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: "action-replay-intro",
-        label: "Replay 3D Acoustic Singularity Intro",
+        label: "Replay heart intro",
         category: "Spatial 3D",
         hotkey: "R",
         icon: <RotateCcw className="size-4 text-[#8655FF]" />,
@@ -136,7 +136,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: "action-print",
-        label: "Print / Export Clinical Dossier",
+        label: "Open PDF export",
         category: "Export",
         hotkey: "P",
         disabled: !onPrintReport || !hasResult,

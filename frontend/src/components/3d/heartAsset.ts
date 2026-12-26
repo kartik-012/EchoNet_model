@@ -1,42 +1,25 @@
+import { useEffect, useState } from "react";
 import { useLoader } from "@react-three/fiber";
-import { RepeatWrapping, Texture } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 
-declare global {
-  interface Window {
-    heartAsset?: Promise<{ buffer: ArrayBuffer; images: ImageBitmap[] } | null>;
-  }
-}
+const draco = new DRACOLoader().setDecoderPath("/models/draco/").setWorkerLimit(1);
+const compact = "/models/heart-compact.glb";
+let upgrade: Promise<GLTF | null> | undefined;
 
-const url = "/models/heart.glb";
-class HeartLoader extends GLTFLoader {
-  override load(path: string, done: (model: GLTF) => void, progress?: (e: ProgressEvent) => void,
-    error?: (e: unknown) => void) {
-    const fallback = () => super.load(path, done, progress, error);
-    const asset = window.heartAsset;
-    delete window.heartAsset;
-    if (!asset) return fallback();
-    asset.then(async data => {
-      if (!data) return fallback();
-      const loader = new GLTFLoader();
-      loader.register(parser => ({
-        name: "HeartMaps",
-        loadTexture(index) {
-          const def = parser.json.textures[index];
-          const map = new Texture(data.images[def.source]);
-          // The original sampler uses linear mipmaps and repeat on both axes.
-          map.wrapS = map.wrapT = RepeatWrapping;
-          map.flipY = false;
-          map.needsUpdate = true;
-          return Promise.resolve(map);
-        }
-      }));
-      done(await loader.parseAsync(data.buffer, "/models/"));
-    }).catch(fallback);
-  }
-}
-
-useLoader.preload(HeartLoader, url);
 export function useHeartAsset() {
-  return useLoader(HeartLoader, url);
+  const preview = useLoader(GLTFLoader, compact, loader => loader.setDRACOLoader(draco));
+  const [full, setFull] = useState<GLTF | null>(null);
+  useEffect(() => {
+    const link = (navigator as Navigator & {connection?: {saveData:boolean; effectiveType:string; downlink:number}}).connection;
+    if (link && (link.saveData || link.effectiveType !== "4g" || link.downlink < 5)) return;
+    let alive = true;
+    const load = () => {
+      upgrade ??= new GLTFLoader().loadAsync("/models/heart.glb").catch(() => null);
+      upgrade.then(model => { if (alive && model) setFull(model); });
+    };
+    const id = window.requestIdleCallback?.(load);
+    return () => { alive = false; if (id !== undefined) window.cancelIdleCallback(id); };
+  }, []);
+  return full ?? preview;
 }

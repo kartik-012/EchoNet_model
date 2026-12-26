@@ -172,7 +172,7 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
           <b />
         </div>
       </div>
-      <button autoFocus onClick={() => skip.current()}>
+      <button onClick={() => skip.current()}>
         Skip intro <ArrowRight size={15} />
       </button>
     </div>

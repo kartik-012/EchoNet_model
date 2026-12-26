@@ -1,3 +1,4 @@
+import { Recovery, useDialogFocus } from "./components/Recovery";
 import { Cpu, BarChart2 } from "lucide-react";
 import "./workflow-motion.css";
 import "./premium.css";
@@ -41,7 +42,8 @@ function loadInitialHistory(): StoredStudySummary[] {
 }
 
 export const App: React.FC = () => {
-  const [introActive, setIntroActive] = useState<boolean>(true);
+  useDialogFocus();
+  const [introActive, setIntroActive] = useState(() => { try { return !sessionStorage.getItem("echo.intro") } catch { return true } });
   const [introReplayKey, setIntroReplayKey] = useState<number>(0);
   const [introProgress, setIntroProgress] = useState<number>(0.0);
 
@@ -145,19 +147,23 @@ export const App: React.FC = () => {
 
   const refreshBackendStatus = useCallback(async () => {
     setBackendStatus((prev) => ({ ...prev, checking: true }));
+    const start = performance.now();
     const health = await checkBackendHealth();
-    setBackendStatus(health);
+    setBackendStatus({...health, latency: Math.round(performance.now()-start)});
     if (health.online) warmReferenceStudies();
   }, []);
 
   useEffect(() => {
     refreshBackendStatus();
+    const id = setInterval(() => { if (!document.hidden) refreshBackendStatus() }, 60000);
+    return () => clearInterval(id);
   }, [refreshBackendStatus]);
 
   const anyModalOpen =
     isValidationOpen || isPipelineOpen || isAboutOpen || isPaletteOpen;
 
   const handleIntroComplete = useCallback(() => {
+    try { sessionStorage.setItem("echo.intro", "1"); } catch { /* private storage */ }
     setIntroActive(false);
     setIntroProgress(1.0);
   }, []);
@@ -239,7 +245,14 @@ export const App: React.FC = () => {
     setCurrentScreen("upload");
   }, []);
 
+  const [exportRequest, requestExport] = useState(0);
+  const openExport = reportAvailable.current ? () => {
+    requestExport(n => n + 1);
+    setCurrentScreen("dashboard");
+  } : undefined;
   useGestureNavigation({
+    shortcuts: { a: () => setIsPipelineOpen(true), v: () => setIsValidationOpen(true),
+      t: () => setIsAboutOpen(true), r: handleReplayIntro, p: openExport },
     disabled: introActive || anyModalOpen || currentScreen === "processing",
     onToggleCommandPalette: () => setIsPaletteOpen((o) => !o),
     onSelectScreenIndex: (index) => {
@@ -342,8 +355,8 @@ export const App: React.FC = () => {
             <div key="screen-dashboard" data-panel="dashboard" data-preparing={staged ? "" : undefined} ref={panel => { if (panel) panel.inert = currentScreen !== "dashboard"; }} aria-hidden={currentScreen !== "dashboard"}
               data-report-arrival={fromInference || undefined}
               className="h-full w-full col-start-1 row-start-1 min-w-0 min-h-0">
-              <DashboardScreen key={report.id} active={currentScreen === "dashboard"}
-                result={report} recent={recent} studyHistory={studyHistory} onNewAnalysis={handleNewAnalysis} />
+              <Recovery label="Report" key={report.id}><DashboardScreen exportRequest={exportRequest} active={currentScreen === "dashboard"}
+                result={report} recent={recent} studyHistory={studyHistory} onNewAnalysis={handleNewAnalysis} /></Recovery>
             </div>
           )}
         </React.Suspense>
@@ -374,7 +387,7 @@ export const App: React.FC = () => {
         onOpenAbout={() => setIsAboutOpen(true)}
         onReplayIntro={handleReplayIntro}
         onPrintReport={
-          currentScreen === "dashboard" ? () => window.print() : undefined
+          openExport
         }
         hasResult={reportAvailable.current}
       />

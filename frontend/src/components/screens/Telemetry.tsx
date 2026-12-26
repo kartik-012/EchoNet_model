@@ -1,3 +1,4 @@
+import { Recovery } from "../Recovery";
 import { efBand } from "../../lib/lvef";
 import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
 import { Activity, MapPin, RotateCcw, X, Heart, Waves, Orbit, Layers, SlidersHorizontal } from "lucide-react";
@@ -63,7 +64,10 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
     [focus, setFocus] = useState(-1),
     [home, setHome] = useState(0);
   const pulse = useRef(-5000);
-  const bpm = Math.round(72 + ((58 - ef) * 2) / 3);
+  const [angle, setAngle] = useState(0);
+  const [tempo, setTempo] = useState<number>();
+  const bpm = tempo ?? Math.round(72 + ((58 - ef) * 2) / 3);
+  const [audio, setAudio] = useState<AudioContext>();
   const color = efBand(ef).color;
   const clock = useRef({ start: performance.now(), offset: 0, bpm });
   const opening = useMemo(() => ({ current: document.querySelector<HTMLVideoElement>("#opening-heart") }), []);
@@ -84,11 +88,33 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
   useEffect(() => {
     clock.current = { offset: beat(), start: performance.now(), bpm };
   }, [bpm, beat]);
+  useEffect(() => {
+    if (!audio) return;
+    let last = -1;
+    const timer = setInterval(() => {
+      if (offscreen || introActive || document.hidden) return;
+      const t = beat();
+      const index = 2*Math.floor(t) + Number(t%1 >= .36);
+      if (last === index) return;
+      last = index;
+      const tone = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime;
+      tone.frequency.setValueAtTime(index%2 ? 94 : 74, now);
+      tone.frequency.exponentialRampToValueAtTime(38, now+.12);
+      gain.gain.setValueAtTime(0,now);
+      gain.gain.linearRampToValueAtTime(.12,now+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+.15);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(); tone.stop(now+.16);
+    }, 25);
+    return () => clearInterval(timer);
+  }, [audio, beat, introActive, offscreen]);
+  useEffect(() => () => { if (audio) void audio.close(); }, [audio]);
   function inspect(id: number) {
     setFocus(id);
     setHome((h) => h + 1);
   }
   function reset() {
+    setAngle(0);
     inspect(-1);
     setPins(false);
     setCut(0);
@@ -105,7 +131,7 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
       setFocus(-1);
       setPins(false);
       setCut(0);
-      setEf(58);
+      setEf(58); setAngle(0); setTempo(undefined); setAudio(undefined);
     }
   }, [introActive]);
   const mark = landmarks[focus];
@@ -113,7 +139,7 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
     <div className="ec-visual" data-no-swipe="true" style={{ "--mint": color } as React.CSSProperties}>
       <div className="ec-model" onClick={fire}>
         <div className="ec-depth">
-          <Suspense
+          <Recovery label="Heart viewer"><Suspense
             fallback={
               <div className="heart-loader">
                 <img alt="Loading heart" src="/models/heart-preview.webp" />
@@ -123,9 +149,9 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
             <Scene
               offscreen={offscreen}
               introActive={introActive}
-              settings={{ leaders, mode, ef, bpm, color, cut, pins, focus, home, inspect, beat, pulse }}
+              settings={{ angle, leaders, mode, ef, bpm, color, cut, pins, focus, home, inspect, beat, pulse }}
             />
-          </Suspense>
+          </Suspense></Recovery>
         </div>
         <svg
           ref={leaders}
@@ -213,6 +239,10 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
             <button title="Reset orbit" aria-label="Reset orbit" onClick={reset}>
               <RotateCcw size={16} />
             </button>
+            <button aria-pressed={mode==="Wire"} onClick={() => setMode(mode==="Wire" ? "Tissue" : "Wire")}>Wire</button>
+            <button onClick={() => {inspect(-1); setAngle((angle+1)%3)}} title="Cycle camera angle">{["Front","Side","Back"][angle]}</button>
+            {typeof AudioContext !== "undefined" && <button aria-pressed={!!audio} onClick={() => setAudio(audio ? undefined : new AudioContext())}>Sound</button>}
+            <label>Tempo <output>{bpm}</output><input aria-label="Simulated beats per minute" type="range" min="45" max="125" value={bpm} onChange={e => setTempo(+e.target.value)}/></label>
             <label>
               Simulate EF <output style={{color}} aria-hidden="true">{ef}%</output>
               <input

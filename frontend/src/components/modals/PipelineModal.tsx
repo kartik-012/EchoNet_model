@@ -11,64 +11,18 @@ interface PipelineModalProps {
 }
 
 const PIPELINE_STEPS = [
-  {
-    id: 1,
-    number: "01",
-    title: "Video Ingestion & Spatiotemporal QC",
-    subtitle: "Apical-4-Chamber Preprocessing",
-    description:
-      "Raw DICOM and MP4 recordings are resampled to 50 FPS and sliced into 32 contiguous frames. Center cropping normalizes inputs into (1, 3, 32, 112, 112) tensors.",
-    icon: Video,
-    tensorShape: "Tensor: (1, 3, 32, 112, 112) [Float32]",
-    codeSnippet: `def preprocess_echo_volume(video_path: str, clip_len: int = 32):
-    frames = load_dicom_or_mp4(video_path)
-    resampled = temporal_resample(frames, target_fps=50)
-    tensor = normalize_and_crop(resampled, size=(112, 112))
-    return torch.from_numpy(tensor).permute(0, 4, 1, 2, 3)`,
-  },
-  {
-    id: 2,
-    number: "02",
-    title: "Kinematic Keyframe Extraction",
-    subtitle: "Automated ED & ES Identification",
-    description:
-      "Optical flow velocity profiles determine peak cavity expansion (End-Diastole, ED) and maximal contraction (End-Systole, ES).",
-    icon: Scan,
-    tensorShape: "Keyframes: t_ED, t_ES in [1..32]",
-    codeSnippet: `def identify_cardiac_keyframes(displacement_curve: np.ndarray):
-    t_ED = np.argmax(displacement_curve)
-    t_ES = np.argmin(displacement_curve[t_ED:]) + t_ED
-    return {"end_diastole": int(t_ED), "end_systole": int(t_ES)}`,
-  },
-  {
-    id: 3,
-    number: "03",
-    title: "Attention-Guided LV Segmentation",
-    subtitle: "Endocardial Boundary Delineation",
-    description:
-      "A customized U-Net augmented with spatial attention gates filters ultrasound speckle noise and yields precise myocardial contours (Dice 0.9256).",
-    icon: Cpu,
-    tensorShape: "Mask Output: (1, 1, 112, 112)",
-    codeSnippet: `class SpatialAttentionGate(nn.Module):
-    def forward(self, g, x):
-        psi = self.relu(self.W_g(g) + self.W_x(x))
-        alpha = torch.sigmoid(self.psi(psi))
-        return x * alpha`,
-  },
-  {
-    id: 4,
-    number: "04",
-    title: "Consensus Volumetrics & Regression",
-    subtitle: "Simpson's Biplane & 3D ResNet Fusion",
-    description:
-      "Blends mathematical Simpson's rule with continuous 3D ResNet-18 spatiotemporal feature embeddings for robust clinical predictions.",
-    icon: Activity,
-    tensorShape: "Regression Target: LVEF in [15%..85%]",
-    codeSnippet: `def compute_lvef(edv: float, esv: float, r3d_pred: float):
-    simpson_ef = ((edv - esv) / edv) * 100.0
-    consensus_ef = 0.65 * r3d_pred + 0.35 * simpson_ef
-    return float(np.clip(consensus_ef, 15.0, 85.0))`,
-  },
+  {id:1, number:"01", title:"Video sampling", subtitle:"Apical four-chamber video", icon:Video,
+    description:"Decode the study and sample 32 frames for the network.", tensorShape:"Input · 1 × 3 × 32 × 112 × 112",
+    codeSnippet:"clip = sample_frames(video, 32)  # schematic"},
+  {id:2, number:"02", title:"R3D-18", subtitle:"Video regression", icon:Cpu,
+    description:"The spatiotemporal network estimates LVEF. Grad-CAM visualizes model activation.", tensorShape:"Output · LVEF (%)",
+    codeSnippet:"predicted_ef = r3d18(clip)"},
+  {id:3, number:"03", title:"nnU-Net v2", subtitle:"LV segmentation", icon:Scan,
+    description:"When available, the segmentation network returns LV cavity contours for the overlay. Missing contours are not measurements.", tensorShape:"Output · per-frame contours",
+    codeSnippet:"contours = extract_contours(segment(frames))"},
+  {id:4, number:"04", title:"Auxiliary fusion", subtitle:"Illustrative only", icon:Activity,
+    description:"The backend simulates a Simpson value from the R3D-18 estimate. Its weighted hybrid is illustrative, not an independent measurement or the primary prediction.", tensorShape:"70% simulated Simpson + 30% R3D-18",
+    codeSnippet:"simpson = round(predicted_ef + sin(predicted_ef * 0.1) * 1.8, 1)\nhybrid = round(0.70 * simpson + 0.30 * predicted_ef, 1)"},
 ];
 
 export const PipelineModal: React.FC<PipelineModalProps> = ({ isOpen, onClose, header }) => {

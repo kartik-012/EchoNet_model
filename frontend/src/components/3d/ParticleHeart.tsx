@@ -522,7 +522,11 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
     const lips = ends.current!.morphTargetInfluences!;
     lips[0] = weights[0];
     lips[1] = weights[1];
-    arteries.current.forEach((m) => {
+    arteries.current.forEach((m, index) => {
+      if (m && m.material instanceof THREE.MeshStandardMaterial) {
+        const wave = phase - .14 - index*.018;
+        m.material.emissiveIntensity = reduced ? 0 : .48*Math.exp(-wave*wave/.012);
+      }
       if (m?.morphTargetInfluences) {
         m.morphTargetInfluences[0] = weights[0];
         m.morphTargetInfluences[1] = weights[1];
@@ -542,7 +546,7 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
       speed.current = THREE.MathUtils.damp(speed.current, now > pause.current ? 0.072 : 0, 6, dt);
       turn.current += speed.current * Math.min(dt, 0.1);
     }
-    const look = reduced || introActive || settings.pins || settings.cut || pause.current > now ? 0 : 0.075;
+    const look = reduced || introActive || settings.pins || settings.cut || pause.current > now ? 0 : 0.115;
     const damp = THREE.MathUtils.damp;
     if (!introActive) model.rotation.y = damp(model.rotation.y, turn.current - 0.33 + pointer.x * look, 7, dt);
     model.rotation.x = damp(model.rotation.x, pointer.y * look, 6, dt);
@@ -651,7 +655,7 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
             {glass ? (
               <meshBasicMaterial color="#80e8ff" clippingPlanes={[plane]} />
             ) : (
-              <meshStandardMaterial color="#b43321" roughness={0.31} clippingPlanes={[plane]} />
+              <meshStandardMaterial color="#b43321" emissive="#ff592f" roughness={0.31} clippingPlanes={[plane]} />
             )}
           </mesh>
         ))}

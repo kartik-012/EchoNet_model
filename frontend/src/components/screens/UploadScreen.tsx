@@ -22,7 +22,7 @@ export const cases = [
   { id:"borderline", name:"Mildly reduced", ef:"44.2", file:"0X54DB8759A3F32BB7.avi", color:"#ffce79" },
   { id:"reduced", name:"Severely reduced", ef:"28.4", file:"0X75AF130134AADF00.avi", color:"#ff93ae" },
 ] as const;
-const formats = ".mp4,.avi,.mov,.mkv,.webm,.png,.jpg,.jpeg,.bmp,.webp,.tiff,.dcm";
+const formats = ".mp4,.avi,.mov,.mkv,.webm";
 const bytes = (n:number) => n >= 1048576 ? (n/1048576).toFixed(2)+" MB" : (n/1024).toFixed(1)+" KB";
 const unavailable = "Preview unavailable. Check the local server and dataset, then retry.";
 
@@ -112,6 +112,17 @@ function captureCine(screen:HTMLElement){
   return frame;
 }
 
+function CaseLoop({frames, active}:{frames:string[];active:boolean}) {
+  const image = React.useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (!active || !frames.length) return;
+    let i = 9;
+    const timer = setInterval(() => {if(image.current) image.current.src = frames[++i % frames.length]}, 80);
+    return () => clearInterval(timer);
+  }, [frames,active]);
+  return <img alt="" ref={image} src={frames[9] || frames[0]}/>;
+}
+
 export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScreenProps) {
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<XMLHttpRequest | null>(null);
@@ -126,6 +137,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
   const [dragging,setDragging] = useState(false);
   const [retry,setRetry] = useState(0);
   const reduced = useReducedMotion();
+  const [hoverCase, setHoverCase] = useState("");
   const file = typeof source === "string" ? null : source;
   const name = typeof source === "string" ? source : source?.name ?? "";
   const preset = cases.find(item => item.file === source);
@@ -201,7 +213,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
     setProgress(undefined);setError("");setUploaded(undefined);setSource(next);
     if (typeof next === "string") return;
     if (!formats.split(",").some(ext => next.name.toLowerCase().endsWith(ext))) {
-      setError("Unsupported type. Choose a supported video, image or .dcm file."); return;
+      setError("Unsupported type. Choose a supported video file."); return;
     }
     if (!next.size || next.size > 50*1024*1024) {
       setError(next.size ? "Trim the study to 50 MB or less." : "Empty file. Choose a readable study.");return;
@@ -222,10 +234,10 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
   };
 
   useEffect(()=>{
-    const blocked=()=>leaving||grid.current?.closest("[inert]")||!!document.querySelector('[role="dialog"],.study-view.expanded,:fullscreen');
+    const blocked=()=>leaving||grid.current?.closest("[inert]")||!!document.querySelector('dialog[open],[role="dialog"],.study-view.expanded,:fullscreen');
     function paste(e:ClipboardEvent){
       const f=e.clipboardData?.files[0];
-      if(f&&f.type.startsWith("image/")&&!blocked()){e.preventDefault();select(f)}
+      if(f&&f.type.startsWith("video/")&&!blocked()){e.preventDefault();select(f)}
     }
     function launch(e:KeyboardEvent){
       if(e.key==="Enter"&&!e.repeat&&ready&&canRun&&!blocked()&&e.target===document.body){e.preventDefault();runInference()}
@@ -307,20 +319,18 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
       tile, x: tile.getBoundingClientRect().left,
     })).sort((a,b) => a.x - b.x);
     if(animateUpload){
-      const height=root.querySelector<HTMLElement>(".study-summary")!.offsetHeight;
       const source = root.querySelector<HTMLElement>(".study-source")!;
-      const travel = Math.max(0, source.offsetHeight - height);
       const cases=root.parentElement?.querySelector<HTMLElement>(".study-cases")
       if(cases&&window.innerWidth>900){
         animate(cases,[{transform:"translateX(-8%) rotateY(-5deg) scale(1.08)",opacity:.68},{transform:"none",opacity:1}],0,duration*.73)
         animate(".study-checks",[{opacity:0,translate:"0 -22px"},{opacity:1,translate:"0 0"}],duration*.19,duration*.56)
       }
       // Move a full-size layer through its clipped grid slot instead of relaying out every child.
-      const clipPath = `inset(0 0 ${travel}px round 15px)`;
+      const clipPath = "inset(0 0 76% round 15px)";
       animate(source,[
         {transform:"translate3d(0,0,0)",clipPath:"inset(0 0 0px round 15px)",opacity:1},
-        {transform:`translate3d(0,${travel}px,0)`,clipPath,opacity:1,offset:.85},
-        {transform:`translate3d(0,${travel}px,0)`,clipPath,opacity:0}
+        {transform:`translate3d(0,76%,0)`,clipPath,opacity:1,offset:.85},
+        {transform:`translate3d(0,76%,0)`,clipPath,opacity:0}
       ]);
       animate(".study-drop",[
         {opacity:1,transform:"scale(1)"},
@@ -355,7 +365,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
   },[preview,reduced,transitioning,closing,animateUpload,slide,localMovie]);
 
   const picker = <div className="sample-picker" data-no-swipe="true" onKeyDown={e=>{if(e.key==="Escape" && browse){e.stopPropagation();setBrowse(false)}}}>
-            <button type="button" aria-expanded={browse} onClick={()=>setBrowse(!browse)}><FolderOpen/> Browse dataset samples</button>
+            <button hidden={publicDemo} disabled={publicDemo || (!samples.length && cases.every(c => failed.includes(c.file)))} type="button" aria-expanded={browse} onClick={()=>setBrowse(!browse)}><FolderOpen/> {!samples.length && cases.every(c => failed.includes(c.file)) ? "No local samples found" : "Browse dataset samples"}</button>
             <AnimatePresence>
               {browse && (
                 <motion.div
@@ -367,7 +377,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
                   transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                   style={{ transformOrigin: "top center" }}
                 >
-                  {[...new Set([...(publicDemo ? [] : cases.map(c=>c.file)),...samples])].map(sample=>{
+                  {[...new Set([...(publicDemo ? [] : cases.filter(c=>!failed.includes(c.file)).map(c=>c.file)),...samples])].map(sample=>{
                     const ref=cases.find(c=>c.file===sample);
                     return <button key={sample} aria-pressed={sample===source} onClick={()=>{select(sample);setBrowse(false)}}>
                       {sample} {ref&&<b style={{color:efBand(+ref.ef).color}}>{ref.ef}%</b>}
@@ -380,13 +390,13 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
           <button className={"study-drop"+(dragging?" dragging":"")} disabled={transitioning} onClick={()=>input.current?.click()}
             onDragOver={e=>{e.preventDefault();setDragging(true);}}
             onDragLeave={()=>setDragging(false)}
-            onDrop={e=>{e.preventDefault();setDragging(false);const f=e.dataTransfer.files[0];if(f)select(f);}}>
+            onDrop={e=>{e.preventDefault();setDragging(false);if(!reduced)e.currentTarget.querySelector(".reticles")?.animate([{scale:.55,opacity:1},{scale:1.2,opacity:0}],{duration:400});const f=e.dataTransfer.files[0];if(f)select(f);}}>
               <span className="drop-symbol">{busy?<LoaderCircle className="motion-safe:animate-spin"/>:<GlassFile/>}</span>
                 <span className="drop-headline">{dragging?"Release to upload":busy?status:publicDemo?"Drop a de-identified echocardiogram here":"Drop your echocardiogram here"}</span>
                 {busy&&<span className="drop-hint">{name}</span>}
             <i className="reticles" aria-hidden/>
             <b><FolderOpen/>{busy?"Choose another file":"Browse files"}</b>
-            <small>MP4 · AVI · MOV · MKV · WebM · Images · DICOM　 /　 Up to 50 MB</small>
+            <small>MP4 · AVI · MOV · MKV · WebM　 /　 Up to 50 MB</small>
           </button>
           {source && !data && <div className="study-file" key={name} aria-live="polite">
             <strong><FileVideo/>{name}</strong>
@@ -405,13 +415,14 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
       </div>
       <div className="study-cases" data-no-swipe="true" role="group" aria-label="Reference cases">
         <h2>Reference cases</h2>
-        {cases.map(item => <motion.button type="button" key={item.id} disabled={publicDemo}
+        {publicDemo && <small>Reference videos require the local dataset. Upload a de-identified video here.</small>}
+        {cases.map(item => <motion.button type="button" key={item.id} disabled={publicDemo || failed.includes(item.file)} onPointerEnter={()=>setHoverCase(item.file)} onPointerLeave={()=>setHoverCase("")}
           title={item.name+" · Reference LVEF "+item.ef+"%"} aria-pressed={source===item.file} onClick={() => select(item.file)}
           whileTap={reduced ? undefined : {scale:0.975}} transition={{type:"spring",stiffness:320,damping:24}}
           >
-          {previews[item.file] ? <img alt="" src={previews[item.file].frames[9]} /> : <Film />}
+          {previews[item.file] ? <CaseLoop frames={previews[item.file].frames} active={!reduced && visible && hoverCase===item.file}/> : <Film />}
           <i style={{background:efBand(+item.ef).color}}/>
-          <span>{staged&&item.id==="normal"?"Normal":item.name}{staged&&<small>{{normal:"Preserved LV systolic function",borderline:"Mild LV systolic dysfunction",reduced:"Severely reduced LV function"}[item.id]}</small>}</span>
+          <span>{staged&&item.id==="normal"?"Normal":item.name}{failed.includes(item.file) ? <small>Local video unavailable</small> : staged&&<small>{{normal:"Preserved LV systolic function",borderline:"Mild LV systolic dysfunction",reduced:"Severely reduced LV function"}[item.id]}</small>}</span>
           <b className="ref-value" style={{color:efBand(+item.ef).color}}>{item.ef}%</b><ChevronRight className="case-arrow"/>
           {source===item.file&&<motion.div className="selection-mark" layoutId="study-selection"/>}
           <em/>

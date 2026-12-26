@@ -7,24 +7,7 @@
   <title>EchoNet-AI: Automated Cardiac Ejection Fraction Estimation Using Deep Learning</title>
   <meta name="description" content="An AI-powered approach to automated cardiac function assessment using deep learning and echocardiographic analysis." />
   <link rel="preload" as="image" fetchpriority="high" href="/models/intro-heart.webp">
-  <link rel="preload" as="fetch" href="/models/heart.glb" crossorigin="anonymous">
-  <script>
-    // Start decoding before the video decoder and React start up.
-    window.heartAsset = new Promise(resolve => {
-      const worker = new Worker('/models/decode-heart.js');
-      const finish = data => { worker.terminate(); resolve(data); };
-      worker.onmessage = event => finish(event.data);
-      worker.onerror = worker.onmessageerror = () => finish(null);
-      fetch("/models/heart.glb").then(response => {
-        if (!response.ok) throw new Error("Heart asset unavailable");
-        return response.arrayBuffer();
-      }).then(bytes => worker.postMessage(bytes, [bytes])).catch(() => finish(null));
-    }).catch(() => null);
-  </script>
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="preload" as="image" href="/models/heart-preview.webp">
   <style>
     :root {
       --bg-0: #050507;

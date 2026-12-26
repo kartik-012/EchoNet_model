@@ -1,3 +1,4 @@
+import { Recovery } from "../Recovery";
 import { apiOrigin, publicDemo } from "../../lib/api";
 import { efBand } from "../../lib/lvef";
 import React, { useState, useEffect, useRef } from "react";
@@ -39,6 +40,7 @@ import "./review.css";
 import { ExportReport } from "./ExportReport";
 
 interface Props {
+  exportRequest: number;
   result: Result;
   active: boolean;
   studyHistory: StoredStudySummary[];
@@ -98,7 +100,20 @@ function usePlayer(active: boolean, n: number) {
   return { frame, seek, play, toggle, speed, rate, loop, repeat, n, go, flip };
 }
 export type Player = ReturnType<typeof usePlayer>;
-function Transport({ p, label = "Report" }: { p: Player; label?: string }) {
+function Transport({ p, study, label = "Report" }: { p: Player; study: Result; label?: string }) {
+  const tip = useRef<HTMLOutputElement>(null);
+  function preview(e: React.PointerEvent<HTMLInputElement>) {
+    const el = tip.current;
+    if (!el || !study.cineloopFrames) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const i = Math.min(p.n-1, Math.max(0, Math.round((e.clientX-rect.left)/rect.width*(p.n-1))));
+    el.hidden = false;
+    el.style.left = rect.left - el.offsetParent!.getBoundingClientRect().left + rect.width*i/Math.max(1,p.n-1) + "px";
+    if (el.dataset.frame === String(i)) return;
+    el.dataset.frame = String(i);
+    el.querySelector("img")!.src = image(study,i);
+    el.querySelector("span")!.textContent = "Frame " + (i+1);
+  }
   return (
     <div className="transport">
       <button aria-label={label + (p.play ? " pause" : " play")} onClick={p.flip}>
@@ -114,6 +129,8 @@ function Transport({ p, label = "Report" }: { p: Player; label?: string }) {
         <ChevronRight />
       </button>
       <input
+        onPointerMove={preview}
+        onPointerLeave={()=>{if (tip.current) tip.current.hidden=true}}
         aria-label={label + " frame"}
         type="range"
         min="0"
@@ -121,6 +138,7 @@ function Transport({ p, label = "Report" }: { p: Player; label?: string }) {
         value={p.frame}
         onChange={(e) => p.go(+e.target.value)}
       />
+      <output hidden ref={tip} className="cine-tip" aria-hidden="true"><img alt=""/><span/></output>
       <select aria-label={label + " rate"} value={p.speed} onChange={(e) => p.rate(+e.target.value)}>
         {[0.25, 0.5, 1, 1.5, 2].map((n) => (
           <option key={n} value={n}>
@@ -298,6 +316,7 @@ function Curve({
   );
 }
 export function DashboardScreen({
+  exportRequest,
   result: s,
   active,
   studyHistory,
@@ -307,6 +326,13 @@ export function DashboardScreen({
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<Section>("Clinical"),
     [confirm, ask] = useState(false);
+  const lastExport = useRef(exportRequest);
+  useEffect(() => {
+    if (active && lastExport.current !== exportRequest) {
+      lastExport.current = exportRequest;
+      setMode("Export PDF");
+    }
+  }, [exportRequest, active]);
   const workspace = useRef<HTMLDivElement>(null);
   const priorMode = useRef(mode);
   React.useLayoutEffect(() => {
@@ -338,7 +364,12 @@ export function DashboardScreen({
     if (!active || mode === "Details") return;
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape" && confirm) ask(false);
-      if (e.target !== document.body || document.querySelector("[role=dialog]") || !run) return;
+      const target = e.target as HTMLElement;
+      if (e.altKey || e.ctrlKey || e.metaKey || target.isContentEditable || target.matches("input,textarea,select") ||
+          document.querySelector("dialog[open],[role=dialog]") || (e.key === " " && target.closest("button"))) return;
+      if (e.key.toLowerCase() === "d") setMode("Details");
+      if (!run) return;
+      if (["ArrowLeft","ArrowRight"].includes(e.key)) e.preventDefault();
       if (e.key === " ") {
         e.preventDefault();
         p.flip();
@@ -346,7 +377,7 @@ export function DashboardScreen({
       if (e.key === "ArrowLeft") p.go(p.frame - 1);
       if (e.key === "ArrowRight") p.go(p.frame + 1);
       if (e.key.toLowerCase() === "g") show(!visible);
-      if (e.key.toLowerCase() === "m") setMode("Details");
+      if (e.key.toLowerCase() === "m" && hasMask) setMask(m => m === "Off" ? "Outline" : "Off");
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
@@ -357,6 +388,7 @@ export function DashboardScreen({
     busy(true);
     fail("");
     try {
+      if (!/\.(mp4|avi|mov|mkv|webm)$/i.test(file.name)) throw Error("Choose a supported video.");
       if (file.size > 52428800) throw Error("Select a video of 50 MB or less.");
       const meta = new FormData();
       meta.append("file", file);
@@ -544,17 +576,17 @@ export function DashboardScreen({
           transition={
             reduced
               ? { duration: 0 }
-              : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0.13, ease: [0.22, 1, 0.36, 1] }
           }
         >
           {mode === "Clinical" && (
             <ReportPreparation active={active}>
-              <ClinicalConsole
+              <ClinicalConsole camVisible={visible} showCam={show}
                 mask={mask}
                 setMask={setMask}
                 s={s}
                 p={p}
-                controls={<Transport p={p} />}
+                controls={<Transport study={s} p={p} />}
                 compare={compareReference}
                 details={() => setMode("Details")}
                 xai={() => setMode("Grad-CAM")}
@@ -582,7 +614,7 @@ export function DashboardScreen({
                     onChange={(e) => wipe(+e.target.value)}
                   />
                 </div>
-                <Transport p={p} />
+                <Transport study={s} p={p} />
               </div>
               <div className="surface options">
                 <h2>
@@ -637,6 +669,7 @@ export function DashboardScreen({
                         aria-label={"Attention frame " + (j + 1)}
                         aria-pressed={p.frame === j}
                         title={"Frame " + (j + 1) + " · " + n.toFixed(3)}
+                        onPointerEnter={e => { if(e.pointerType==="mouse" && !p.play) p.go(j) }}
                         onClick={() => p.go(j)}
                         style={{
                           height: Math.max(4, (100 * n) / Math.max(...(s.activity ?? []), 1e-6)) + "%",
@@ -697,7 +730,7 @@ export function DashboardScreen({
                     aria-label="Analyze second video"
                     type="file"
                     disabled={pending}
-                    accept=".mp4,.avi,.mov,.webm,.mkv,.dcm"
+                    accept=".mp4,.avi,.mov,.webm,.mkv"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       if (f) second(f);
@@ -721,7 +754,7 @@ export function DashboardScreen({
                   </button>
                 )}
                 {compare && (
-                  <span title="Difference in percentage points">
+                  <span className="delta-badge" key={compare.id} title="Difference in percentage points">
                     B − A　{(compare.lvef - s.lvef).toFixed(1)} pp
                   </span>
                 )}
@@ -742,8 +775,8 @@ export function DashboardScreen({
                             LVEF {pct(t)} · {efBand(t.lvef).label}
                           </em>
                         </h3>
-                        <Scan s={t} i={linked || !k ? p.frame : q.frame} />
-                        <Transport label={k ? "B" : "A"} p={linked || !k ? p : q} />
+                        <Scan synced s={t} i={linked || !k ? p.frame : q.frame} />
+                        <Transport study={t} label={k ? "B" : "A"} p={linked || !k ? p : q} />
                       </div>
                     ) : (
                       <div className="surface compare-empty" key={k}>
@@ -780,7 +813,7 @@ export function DashboardScreen({
                     </button>
                   </div>
                 </div>
-                <FlowHeart pumping={pump} active={active} />
+                <Recovery label="Flow illustration"><FlowHeart pumping={pump} active={active} /></Recovery>
               </div>
               <div className="surface notice">
                 <Info /> {demo ? "This is a demonstration." : "This is a research estimate."} Discuss your
@@ -803,14 +836,14 @@ export function DashboardScreen({
                 illustrative.
               </small>
               <div className="details-deck">
-                <React.Suspense fallback={<p role="status">Loading study details…</p>}>
-                <Details
+                <Recovery label="Study details"><React.Suspense fallback={<p role="status">Loading study details…</p>}>
+                <Details onExport={() => setMode("Export PDF")}
                   active={active}
                   result={s}
                   studyHistory={studyHistory}
                   onNewAnalysis={onNewAnalysis}
                 />
-                </React.Suspense>
+                </React.Suspense></Recovery>
               </div>
             </>
           )}

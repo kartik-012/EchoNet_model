@@ -1,9 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import "@fontsource-variable/manrope/index.css";
+import "./type.css";
 import "./styles.css";
 import "./motion-tokens.css";
+
+import "./studio.css";
+import { installLighting } from "./tactile";
+installLighting();
 
 const rootElement = document.getElementById("root");
 if (rootElement) {

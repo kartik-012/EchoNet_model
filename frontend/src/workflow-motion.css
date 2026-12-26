@@ -59,7 +59,7 @@
     .workflow-stage > div > .pacs-scroll button:enabled:hover { translate: 0 -2px; }
     nav.workflow-tabs > span[aria-hidden]::before {
       content:""; position:absolute; inset:0; border-radius:inherit; opacity:0;
-      background:radial-gradient(ellipse 65px 26px at var(--tab-light,50%) 0%,#e2d6ff4a,transparent);
+      background:radial-gradient(ellipse 64px 32px at var(--tab-light,50%) 100%,#50d8ff21,transparent);
       transition:opacity .24s var(--ease-out-expo, ease);
     }
     nav.workflow-tabs:has(button[data-preview]) > span[aria-hidden]::before {opacity:1}
@@ -78,7 +78,7 @@
 }
 
 
-/* Keep nav tab labels stationary while the sliding pill glides; give action buttons crisp press feel. */
+/* Keep nav tab labels stationary while the indicator glides; give action buttons crisp press feel. */
 header nav.workflow-tabs button:enabled:active {
   scale: 0.975;
 }

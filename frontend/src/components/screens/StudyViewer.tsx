@@ -335,7 +335,7 @@ export function StudyViewer({ data, status, opening, file, visible }: {
 
   useEffect(()=>{
     function keys(e:KeyboardEvent){
-      if(!playable || e.defaultPrevented || e.target!==document.body || viewer.current?.closest("[inert]") || document.querySelector('[role="dialog"]'))return;
+      if(!playable || e.defaultPrevented || e.target!==document.body || viewer.current?.closest("[inert]") || document.querySelector('dialog[open],[role="dialog"]'))return;
       if(e.key===" "){e.preventDefault();togglePlay()}
       if(canPlay && (e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();step(e.key==="ArrowLeft"?-1:1)}
     }

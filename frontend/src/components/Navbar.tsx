@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  House, Upload, Settings, ChartColumn,
+  LayoutGrid, CloudUpload, Activity, FileChartColumn,
   BarChart2,
   Cpu,
   GraduationCap,
@@ -30,10 +30,10 @@ interface NavbarProps {
 }
 
 const workflowSteps = [
-  { id: "start", title: "Overview", Icon: House },
-  { id: "upload", title: "Upload", Icon: Upload },
-  { id: "processing", title: "Processing", Icon: Settings },
-  { id: "dashboard", title: "Report", Icon: ChartColumn },
+  { id: "start", title: "Overview", Icon: LayoutGrid },
+  { id: "upload", title: "Upload", Icon: CloudUpload },
+  { id: "processing", title: "Processing", Icon: Activity },
+  { id: "dashboard", title: "Report", Icon: FileChartColumn },
 ] as const;
 
 type TabsProps = Pick<NavbarProps, "currentScreen" | "hasResult" | "onNavigate" | "highlightRef">;
@@ -49,7 +49,7 @@ function WorkflowTabs({currentScreen, hasResult, onNavigate, highlightRef}: Tabs
       {workflowSteps.map(({id, title, Icon}) => (
         <button key={id} type="button" aria-current={currentScreen === id ? "step" : undefined}
           disabled={!available(id, currentScreen, hasResult)} onClick={() => onNavigate(id)}>
-          <Icon aria-hidden="true"/><span>{title}</span>
+          <Icon aria-hidden="true" strokeWidth={1.8}/><span>{title}</span>
         </button>
       ))}
     </nav>
@@ -90,6 +90,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const drawer = React.useRef<HTMLDialogElement>(null);
+  React.useLayoutEffect(() => {
+    const el = drawer.current;
+    if (!mobileMenuOpen || !el) return;
+    el.showModal();
+    return () => el.close();
+  }, [mobileMenuOpen]);
+  const health = <button className="live-health" data-online={backendStatus?.online}
+    onClick={onRefreshBackend} title="Refresh backend status">
+    <i/>{backendStatus?.online ? "Online " + (backendStatus.device || "").toUpperCase() + " · " + backendStatus.latency + " ms" :
+      backendStatus?.checking ? "Connecting…" : "Offline · Retry"}
+  </button>;
   return (
     <header data-hero className="echo-header no-print fixed top-0 left-0 right-0 z-40 h-16 border-b border-[rgba(255,255,255,0.08)] bg-[#050507]/90 backdrop-blur-[24px]">
       <div className="mx-auto flex h-full max-w-[1720px] items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -107,6 +119,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="workflow-actions">
           <button type="button" onClick={onOpenPipeline}><Cpu/>Architecture</button>
           <button type="button" onClick={onOpenValidation}><BarChart2/>Validation</button>
+          <button type="button" onClick={onOpenAbout}><GraduationCap/>VTU Paper</button>
+          {health}
           {onOpenCommandPalette && (
             <button type="button" onClick={onOpenCommandPalette}
               aria-label="Open Quick Command Palette (Ctrl+K)" title="Command Palette (Ctrl+K)">
@@ -124,14 +138,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-label="Quick Commands"
               className="flex size-10 items-center justify-center rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] text-[#A1A1B0]"
             >
-              <Command className="size-4 text-[#8655FF]" />
+              <Command className="size-4 text-[#71deff]" />
             </button>
           )}
           {currentScreen !== "upload" && currentScreen !== "processing" && (
             <button
               type="button"
               onClick={() => onNavigate("upload")}
-              className="min-h-10 rounded-full bg-[#8655FF] px-3.5 text-[12px] font-medium text-white active:scale-95 transition-transform"
+              className="min-h-10 rounded-full bg-[#1765ce] px-3.5 text-[12px] font-medium text-white active:scale-95 transition-transform"
             >
               Analyze
             </button>
@@ -151,13 +165,17 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Animated Mobile Menu Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
+          <dialog ref={drawer} className="nav-sheet" aria-label="Navigation"
+            onCancel={() => setMobileMenuOpen(false)}
+            onClick={e => {if (e.target === e.currentTarget) setMobileMenuOpen(false)}}>
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="border-b border-[rgba(255,255,255,0.08)] bg-[#0B0B12]/98 backdrop-blur-2xl p-4 xl:hidden shadow-2xl space-y-3"
+            className="border-b border-[rgba(255,255,255,0.08)] bg-[#071423]/98 backdrop-blur-2xl p-4 xl:hidden shadow-2xl space-y-3"
           >
+            <div className="flex justify-between">{health}<button aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}><X/></button></div>
             <div className="space-y-1">
               <span className="font-mono text-[10px] text-[#A1A1B0] uppercase px-2">
                 Navigation
@@ -166,6 +184,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   key={step.id}
+                  aria-current={currentScreen === step.id ? "step" : undefined}
                   disabled={!available(step.id, currentScreen, hasResult)}
                   onClick={() => {
                     onNavigate(step.id);
@@ -173,15 +192,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                   className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] transition-colors ${
                     currentScreen === step.id
-                      ? "bg-[#8655FF]/20 text-white font-medium border border-[#8655FF]/30"
-                      : "text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
+                      ? "bg-[#47cfff]/10 text-[#91eaff] font-semibold"
+                      : "text-[#bdcde0] disabled:text-[#8193aa] enabled:hover:bg-white/5"
                   }`}
                 >
                   <span className="flex items-center gap-2">
                     <step.Icon className="size-4" />{step.title}
                   </span>
                   {currentScreen === step.id && (
-                    <span className="size-1.5 rounded-full bg-[#8655FF]" />
+                    <span className="size-1.5 rounded-full bg-[#69e1ff]" />
                   )}
                 </button>
               ))}
@@ -225,7 +244,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>VTU Paper & Author</span>
               </button>
             </div>
-          </motion.div>
+          </motion.div></dialog>
         )}
       </AnimatePresence>
     </header>

@@ -154,7 +154,7 @@ class CloudFallback extends React.Component<React.PropsWithChildren, { failed: b
     return { failed: true };
   }
   render() {
-    return this.state.failed ? <img src="/models/heart-preview.webp" alt="" /> : this.props.children;
+    return this.state.failed ? <><img src="/models/heart-preview.webp" alt=""/><button onClick={() => this.setState({failed:false})}>Retry 3D</button></> : this.props.children;
   }
 }
 // The two moving bundles have identical local coordinates. Draw their 32
@@ -390,7 +390,7 @@ export const InferenceScene = memo(function InferenceScene({
   return (
     <div
       className="inference-art"
-      aria-hidden="true"
+      aria-label="Illustration of model processing"
       onPointerMove={(e) => {
         if (reduced || e.pointerType !== "mouse") return;
         const el = e.currentTarget,
@@ -404,7 +404,7 @@ export const InferenceScene = memo(function InferenceScene({
         <Signals active={active} />
         <NetworkGlass />
       </div>
-      <div className="input-stack">
+      <div className="input-stack" data-running={active}>
         {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} style={{ "--card-index": i } as React.CSSProperties}>
             <img alt="" src={frames[i * 6] || "/thumb_original_frame.png"} />
@@ -429,9 +429,9 @@ export const InferenceScene = memo(function InferenceScene({
       <div className="flow-labels">
         <span>32 frames</span>
         <i />
-        <span>R3D-18</span>
+        <span>R3D-18 · Grad-CAM</span>
         <i />
-        <span>LVEF prediction</span>
+        <span>LVEF · LV contours</span>
       </div>
     </div>
   );

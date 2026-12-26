@@ -36,7 +36,7 @@ export function FlowHeart({ pumping, active }: { pumping: boolean; active: boole
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.clearRect(0, 0, 420, 420);
       ctx.strokeStyle = "#78f6ffb3";
-      ctx.shadowColor = "#49deff";
+      ctx.shadowColor = pumping ? "#ff8db1" : "#49deff";
       ctx.shadowBlur = 9;
       ctx.beginPath();
       for (let i = 0; i <= 80; i++) {
@@ -61,7 +61,7 @@ export function FlowHeart({ pumping, active }: { pumping: boolean; active: boole
         ctx.rotate(Math.atan2(tangent.y, tangent.x));
         ctx.scale(scale, scale);
         ctx.globalAlpha = Math.min(1, t * 9, (1 - t) * 9) * (arrow ? 1 : 0.6);
-        ctx.fillStyle = arrow ? "#b0ffff" : "#60fcff";
+        ctx.fillStyle = arrow ? "#ffffff" : pumping ? "#ffb0cc" : "#60fcff";
         ctx.beginPath();
         if (arrow) {
           ctx.moveTo(7, 0);
@@ -79,7 +79,7 @@ export function FlowHeart({ pumping, active }: { pumping: boolean; active: boole
   }, [pumping, active, reduced]);
   return (
     <figure data-pump={pumping}>
-      <div className="ventricle">
+      <div className="ventricle flow-heart">
         <img alt="Illustrative cutaway of the heart" src="/models/ventricle.png" />
         <i />
         <canvas ref={ref} width="840" height="840" aria-hidden="true" />

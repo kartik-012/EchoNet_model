@@ -64,7 +64,7 @@ export async function renderSheet(
     align: "left" | "right" | "center" = "left",
     max = 740,
   ) {
-    c.font = (bold ? "bold " : "") + size + "px Arial";
+    c.font = (bold ? "bold " : "") + size + (bold ? "px Outfit Variable, sans-serif" : "px Geist, sans-serif");
     const fit = Math.min(size, (size * max) / Math.max(1, c.measureText(value).width));
     if (pdf && /^[\x20-\x7e\u00b7\u00d7]+$/.test(value)) {
       labels.push(() => {

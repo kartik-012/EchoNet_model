@@ -4,7 +4,7 @@ import { Layers, Crosshair, Zap, Play, ChartNoAxesColumn, RotateCcw } from "luci
 import { Action } from "./Action";
 import { Telemetry } from "./Telemetry";
 import { PulseField } from "./PulseField";
-import "@fontsource-variable/outfit/index.css";
+
 import "./start.css";
 import "./cinematic.css";
 

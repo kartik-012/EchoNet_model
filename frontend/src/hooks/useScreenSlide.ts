@@ -37,14 +37,13 @@ export function useStepHighlight(reduced: boolean) {
       tab?.setAttribute("data-preview", "");
       if (sameTarget) return;
       align(reduced ? undefined : {
-        duration: 380, easing: "cubic-bezier(.22,.8,.2,1)", fill: "backwards",
+        duration: 190, easing: "cubic-bezier(.22,.8,.2,1)", fill: "backwards",
       }, true);
     };
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       const tab = (event.target as Element).closest("button");
-      // Chevrons and padding are part of the same hover region.
-      if (!tab) return;
+      if (!tab || tab.disabled) { preview(null); return; }
       if (!reduced) {
         const rect = tab.getBoundingClientRect();
         const x = Math.round(100 * (event.clientX - rect.left) / rect.width);

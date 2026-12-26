@@ -48,6 +48,8 @@ export function ArchitectureMap({
               style={{ animationDelay: -i * 0.16 + "s" }}
             />
           ))}
+          {[0,1,2].map(i => <circle key={i} className="data-packet" r="3.2" cx="130" cy="150"
+            fill="#9deaff" style={{animationDelay:-i*.95+"s"}}/>)}
         </svg>
         {stages.map(([x, w, h, d], i) => (
           <button
@@ -111,7 +113,7 @@ export function BlockDiagram({ index }: { index: number }) {
   const step = (residual ? 230 : 276) / labels.length;
   return (
     <svg
-      className="block-diagram"
+      key={index} className="block-diagram"
       viewBox="0 0 300 98"
       aria-label={residual ? "Residual connection" : layers[index]}
     >

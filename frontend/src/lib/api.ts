@@ -1,5 +1,5 @@
 export const apiOrigin = (import.meta.env.VITE_API_ORIGIN || "").replace(/\/$/, "");
-export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "1" || !!apiOrigin;
+export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "1";
 import { efBand } from "./lvef";
 export type ClinicalPresetId = "normal" | "borderline" | "reduced";
 
@@ -95,6 +95,7 @@ export interface ProcessingState {
 
 export interface BackendHealthStatus {
   checking: boolean;
+  latency?: number;
   online: boolean;
   device?: string;
   architecture?: string;

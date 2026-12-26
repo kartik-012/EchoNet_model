@@ -255,18 +255,19 @@ const Validation = memo(function Validation() {
 });
 function Reference({ item, onPick }: { item: (typeof cases)[number]; onPick: () => void }) {
   const [url, set] = useState("");
+  const [missing, setMissing] = useState(false);
   useEffect(() => {
     if (publicDemo) return;
     referencePreview(item.file)
       .then((v) => set(v.frames[0]))
-      .catch(() => {});
+      .catch(() => setMissing(true));
   }, [item]);
   return (
-    <button title={item.file + " · Reference LVEF"} onClick={onPick} disabled={publicDemo}>
+    <button title={item.file + " · Reference LVEF"} onClick={onPick} disabled={publicDemo || missing}>
       {url ? <img alt="" src={url} /> : <Film />}
       <span>
         {item.file.slice(0, 9)}
-        <em>{publicDemo ? "Local dataset only" : "A4C · 32 frames"}</em>
+        <em>{publicDemo || missing ? "Local dataset only" : "A4C · 32 frames"}</em>
       </span>
       <strong style={{color:efBand(+item.ef).color}} title={efBand(+item.ef).label}>EF {item.ef}%</strong>
       <span>
@@ -303,7 +304,7 @@ const Measures = memo(function Measures({ s, data }: { s: Result; data?: Pixels 
           Cardiac function
         </h2>
         <div style={{ "--ef-color": band.color } as React.CSSProperties} title={efGuide}>
-          <div className="cc-ring">
+          <div className="cc-ring" aria-label={"Estimated LVEF " + s.lvef.toFixed(1) + "%"}>
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <circle cx="60" cy="60" r="53" stroke="#514263" strokeDasharray="9.4 1" />
               <circle
@@ -437,13 +438,15 @@ function Graph({ values: v, frame, go }: { values: number[]; frame: number; go: 
         min={0}
         max={v.length - 1}
         value={frame}
-        aria-label="Attention scrubber"
+        aria-label="Attention scrubber" aria-valuetext={frameName(frame) + " · " + v[frame].toFixed(3)}
         onChange={(e) => go(+e.target.value)}
       />
     </div>
   );
 }
 type Props = {
+  camVisible: boolean;
+  showCam: (value:boolean) => void;
   mask: MaskStyle;
   setMask: (style: MaskStyle) => void;
   s: Result;
@@ -457,7 +460,7 @@ type Props = {
 };
 const panes = ["Original scan", "3D Grad-CAM", "Motion energy", "ED / ES comparison"];
 const modes = ["Quad", "Dual", "Single"];
-export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, save, mask, setMask }: Props) {
+export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, save, mask, setMask, camVisible, showCam }: Props) {
   const [data, setData] = useState<Pixels | undefined>(() => decoded.get(s.cineloopFrames ?? s)),
     [failed, fail] = useState(false);
   const [layout, layoutTo] = useState(0),
@@ -545,6 +548,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
   };
   const reset = () => {
     magnify(1);
+    showCam(true);
     blend(78);
     cut(0);
     setMask(s.lvContours?.some(points => points?.length) ? "Outline" : "Off");
@@ -664,7 +668,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                       {i < 2 && (raw[f] ? <ScanFrame frames={raw} frame={f} alt={"Scan frame " + (f + 1)} /> : scan(f))}
                       {i === 1 &&
                         (heat[f] && s.lvContours?.[f] ? (
-                          <LvMask contours={s.lvContours} frame={f} frames={heat} threshold={threshold} mode={mask} opacity={opacity / 100}>
+                          <LvMask contours={s.lvContours} frame={f} frames={heat} threshold={threshold} mode={mask} opacity={camVisible ? opacity / 100 : 0}>
                             <img alt="Grad-CAM" src={heat[f]} />
                           </LvMask>
                         ) : (
@@ -739,12 +743,12 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                 </select>
               </label>
               <label>
-                CAM opacity <b>{opacity}%</b>
+                CAM opacity <b>{camVisible ? opacity : 0}%</b>
                 <input
                   aria-label="CAM opacity"
                   type="range"
-                  value={opacity}
-                  onChange={(e) => blend(+e.target.value)}
+                  value={camVisible ? opacity : 0}
+                  onChange={(e) => {showCam(true); blend(+e.target.value)}}
                 />
               </label>
               <label>

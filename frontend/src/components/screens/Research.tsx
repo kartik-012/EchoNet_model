@@ -189,7 +189,16 @@ function Validation() {
       </div>
       <div className="plots">
         {["Predicted vs. reference LVEF", "Error distribution"].map((title, k) => (
-          <article key={title} className="surface">
+          <article key={title} className="surface plot-card"
+            onPointerMove={e => {
+              const el = e.currentTarget;
+              const box = el.getBoundingClientRect();
+              const title = (e.target as Element).querySelector(":scope > title")?.textContent;
+              el.style.setProperty("--px", e.clientX-box.left+"px");
+              el.style.setProperty("--py", e.clientY-box.top+"px");
+              el.querySelector("output")!.textContent = title || "";
+            }} onPointerLeave={e => {e.currentTarget.querySelector("output")!.textContent=""}}>
+            <output aria-hidden="true"/>
             <h2>{title}</h2>
 
             <svg viewBox="-18 0 558 280" role="img" aria-label={title}>
@@ -216,7 +225,7 @@ function Validation() {
                 bins.map((v, i) => (
                   <rect
                     key={i}
-                    x={40 + (480 / limit) * i}
+                    style={{animationDelay:i*10+"ms"}} x={40 + (480 / limit) * i}
                     width={480 / limit - 2}
                     rx="2"
                     y={240 - (v * 220) / peak}
@@ -234,7 +243,7 @@ function Validation() {
                   {data.map(([x, y], i) => (
                     <circle
                       key={i}
-                      cx={40 + x * 4.8}
+                      style={{animationDelay:(i%24)*10+"ms"}} cx={40 + x * 4.8}
                       cy={240 - y * 2.2}
                       r="2.75"
                       fill="#ba9aff"
@@ -333,7 +342,7 @@ export function Research({
           <h1>{validation ? "Research & validation" : "Model architecture"}</h1>
           {validation && <small>EchoNet-Dynamic · TEST subset</small>}
           <button onClick={details}>
-            {validation ? "Legacy benchmarks · illustrative" : "Implementation details"}
+            {validation ? "Compare cohorts" : "Implementation details"}
           </button>
         </div>
         {!validation && <p>R3D-18 · Spatiotemporal network</p>}

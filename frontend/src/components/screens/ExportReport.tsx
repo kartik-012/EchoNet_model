@@ -1,6 +1,7 @@
 import { efBand } from "../../lib/lvef";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Check,
   ArrowLeft,
   Plus,
   Printer,
@@ -36,6 +37,12 @@ export function ExportReport({
   const [full, showPage] = useState(false);
   const [dpi, resolution] = useState(300);
   const [enabled, include] = useState<Section[]>([...sections]);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 2300);
+    return () => clearTimeout(timer);
+  }, [saved]);
   const [busy, working] = useState(false);
   const [error, fail] = useState("");
   const [fit, resize] = useState(0.8);
@@ -70,6 +77,7 @@ export function ExportReport({
     };
   }, [study, frame, enabled, layout]);
   async function download() {
+    setSaved(false);
     working(true);
     fail("");
     try {
@@ -77,9 +85,10 @@ export function ExportReport({
       const doc = new jsPDF({ format: paper, orientation: layout, unit: "pt", compress: true });
       doc.setProperties({ title: "Cardiac analysis report · " + study.id, author: "EchoNet-AI" });
       await renderSheet(study, frame, enabled, layout, dpi, doc);
-      doc.save(study.id + "-report.pdf");
+      await doc.save(study.id + "-report.pdf", {returnPromise:true});
+      setSaved(true);
     } catch {
-      fail("Unable to generate the PDF. Try a lower resolution or print from Details.");
+      fail("Unable to generate the PDF. Try a lower resolution.");
     } finally {
       working(false);
     }
@@ -95,7 +104,7 @@ export function ExportReport({
     <div className="export-desk">
       <section className="print-preview" aria-label="Report preview">
         <div className="sheet-scroll" ref={stage}>
-          <div className="print-page" key={layout} style={{ width: w * ratio, height: h * ratio }}>
+          <div className="print-page sheet-stage" key={layout} style={{ width: w * ratio, height: h * ratio }}>
             <div
               className="print-content"
               ref={preview}
@@ -206,8 +215,8 @@ export function ExportReport({
         {error && <small role="alert">{error}</small>}
         {!enabled.length && <small role="status">Select at least one section to download.</small>}
         <button className="primary" disabled={busy || !enabled.length} onClick={download}>
-          <Download />
-          {busy ? "Preparing…" : "Download PDF"}
+          {saved ? <Check className="download-check" /> : <Download />}
+          <span aria-live="polite">{busy ? "Preparing…" : saved ? "PDF generated" : "Download PDF"}</span>
         </button>
       </section>
     </div>

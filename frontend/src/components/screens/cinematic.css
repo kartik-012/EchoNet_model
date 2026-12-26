@@ -2,7 +2,7 @@
 .echo-header[data-hero],
 body .intro-veil,
 .workflow-stage .echo-start {
-  font-family: "Manrope Variable", "Outfit Variable", sans-serif;
+  font-family: "Geist", "Outfit Variable", sans-serif;
   --u: min(1vw, 1.81vh);
 }
 .echo-header[data-hero] {
@@ -65,42 +65,46 @@ body .intro-veil,
 @media (min-width: 740px) {
   .echo-header[data-hero],
   .research-view header:has(.workflow-tabs) {
-    height: clamp(46px, 5.15vh, 68px);
-    background: linear-gradient(100deg, #06101e, #0e2339, #071322);
-    border-bottom: 1px solid #233e55;
+    height: clamp(54px, 6.2vh, 68px);
+    background: #071321f7;
+    border-bottom: 1px solid #a7d5ff22;
   }
   .echo-header[data-hero] ~ .workflow-stage {
-    padding-top: clamp(46px, 5.15vh, 68px);
+    padding-top: clamp(54px, 6.2vh, 68px);
   }
   .echo-header[data-hero] > div:first-child {
-    padding-inline: 1.6vw;
+    padding-inline: 2vw;
   }
   .research-view header:has(.workflow-tabs) {
     width: 100vw;
     margin-inline: 0;
-    padding: 0 1.6vw;
+    padding: 0 2vw;
   }
   .hero-brand summary,
   .research-view header:has(.workflow-tabs) strong {
-    font: 650 max(14px, 1.8vw) "Manrope Variable", "Outfit Variable", sans-serif;
-    letter-spacing: -.025em;
-    gap: .35em;
+    font: 650 clamp(17px, 1.75vw, 26px) "Outfit Variable", sans-serif;
+    letter-spacing: -.035em;
+    gap: .4em;
   }
-  .research-view header:has(.workflow-tabs) strong svg { width: 1.83em; color: #76ddff; filter: drop-shadow(0 0 6px #55beff80) }
+  .research-view header:has(.workflow-tabs) strong svg {
+    width: 1.83em;
+    color: #76ddff;
+  }
   .echo-header[data-hero] .workflow-actions + div,
   .echo-header[data-hero] > div:nth-child(2) { display: none }
   :is(.echo-header[data-hero], .research-view header) nav.workflow-tabs {
     display: flex;
     align-items: center;
     position: absolute;
-    left: 44.5%;
+    top: 0;
+    bottom: 0;
+    left: 44%;
     transform: translateX(-50%);
-    padding: .3vw;
+    padding: 0;
     gap: 0;
-    width: 45vw;
-    border: 1px solid #34516a;
-    background: #0a1829;
-    border-radius: .68vw;
+    width: min(46vw, 700px);
+    border: none;
+    background: transparent;
   }
   :is(.echo-header[data-hero], .research-view header) nav.workflow-tabs button {
     display: inline-flex;
@@ -110,87 +114,100 @@ body .intro-veil,
     width: 25%;
     gap: .5em;
     padding: 0;
-    height: clamp(30px, 3.36vh, 45px);
-    font: 550 max(10px, 1.08vw) "Manrope Variable", "Outfit Variable", sans-serif;
-    color: #eeeef6;
+    height: 100%;
+    font: 510 clamp(13px, 1.16vw, 17px)/1 "Outfit Variable", sans-serif;
+    letter-spacing: .005em;
+    color: #c0d0e2;
     border: none;
     background: transparent;
     box-shadow: none;
     cursor: pointer;
   }
   :is(.echo-header[data-hero], .research-view header) nav.workflow-tabs button:disabled {
-    color: #a2b2bb;
+    color: #8093ab;
     cursor: not-allowed;
   }
   :is(.echo-header[data-hero], .research-view header) nav.workflow-tabs button[aria-current] {
-    color: white;
-    font-weight: 550;
+    color: #ebfbff;
+    font-weight: 620;
   }
   :is(.echo-header[data-hero], .research-view header) nav.workflow-tabs button svg {
-    width: 1.18em;
-    height: 1.18em;
+    width: 1.2em;
+    height: 1.2em;
+  }
+  nav.workflow-tabs button:is([aria-current],:enabled:hover,:focus-visible) svg {
+    color: #68ddff;
+  }
+  :is(.echo-header[data-hero], .research-view header) :is(.workflow-tabs,.workflow-actions) button:focus-visible {
+    outline: 2px solid #79dcff;
+    outline-offset: -3px;
+    border-radius: 8px;
   }
   :is(.echo-header[data-hero], .research-view header) nav.workflow-tabs > span:first-child {
     position: absolute;
     pointer-events: none;
-    left: .3vw;
-    top: .3vw;
-    bottom: .3vw;
-    width: calc((100% - .6vw) / 4);
+    inset: 0 auto 0 0;
+    width: 25%;
     transition-property: translate;
-    will-change: translate;
-    border: 1px solid #97d7ff9c;
-    border-radius: .46vw;
-    background: linear-gradient(155deg, #287cea, #164ab0);
-    box-shadow: inset 0 1px #ffffff90, 0 0 12px #50bdff36;
+    background: linear-gradient(to top, #36c8ff1c, transparent 85%);
+    mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
+  }
+  nav.workflow-tabs > span:first-child::after {
+    content: "";
+    position: absolute;
+    inset: auto 14% 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #429aff, #84f6ff 55%, #4bbbff);
+    box-shadow: 0 -2px 12px #3cdcff80;
   }
   :is(.echo-header[data-hero], .research-view header) .workflow-actions {
     display: flex;
     align-items: center;
-    gap: .9vw;
+    gap: .55vw;
   }
   :is(.echo-header[data-hero], .research-view header) .workflow-actions > button {
     display: inline-flex;
-    gap: .42em;
+    gap: .48em;
     align-items: center;
     justify-content: center;
-    color: white;
-    font: 550 max(10px, 1vw) "Manrope Variable", "Outfit Variable", sans-serif;
-    padding: .28em 1em;
+    color: #b9cbe1;
+    font: 560 clamp(11.5px, 1vw, 15px)/1 "Geist", sans-serif;
+    padding: .65em .72em;
     height: auto;
     background: transparent;
-    border: 1px solid #566d7b;
-    border-radius: .5em;
+    border: none;
+    box-shadow: none;
+    border-radius: .6em;
     cursor: pointer;
-    transition:
-      background var(--dur-hover, 200ms) var(--ease-hover, ease),
-      border-color var(--dur-hover, 200ms) var(--ease-hover, ease),
-      box-shadow var(--dur-ui, 260ms) var(--ease-hover, ease),
-      translate var(--dur-hover, 200ms) var(--ease-hover, ease),
-      scale var(--dur-press, 110ms) var(--ease-press, ease-out);
   }
   :is(.echo-header[data-hero], .research-view header) .workflow-actions > button:is(:hover,[aria-pressed=true]) {
-    background: #26495f;
-    border-color: #88d2ff;
+    background: #7abfff15;
+    color: #88e4ff;
   }
   :is(.echo-header[data-hero], .research-view header) .workflow-actions button svg {
-    width: 1.2em;
-    height: 1.2em;
-    color: #dcf2ff;
+    width: 1.18em;
+    height: 1.18em;
+    stroke-width: 1.8;
   }
   :is(.echo-header[data-hero], .research-view header) .workflow-actions button[aria-label] {
-    width: 2.68em;
-    height: 1.8em;
+    width: 2.15em;
+    height: 2.05em;
     padding: 0;
-    font-size: 1.14vw;
+    margin-left: .35vw;
+    font-size: clamp(13px, 1.1vw, 17px);
+    border: 1px solid #acd9ff38;
+    background-color: #b8dfff0a;
   }
 }
 @media (min-width: 740px) and (max-width: 950px) {
   :is(.echo-header[data-hero], .research-view header) .workflow-actions > button {
-    padding-inline: .54em;
+    padding-inline: .38em;
+    font-size: clamp(10px, 1.24vw, 11.5px);
   }
   :is(.echo-header[data-hero], .research-view header) nav.workflow-tabs button {
-    gap: .35em;
+    gap: .3em;
+    font-size: clamp(11.5px, 1.4vw, 13px);
   }
 }
 @media (max-width: 739px) {
@@ -219,7 +236,7 @@ body .intro-veil,
   display: none;
 }
 .echo-start .ec-layout .ec-kicker {
-  font: 700 calc(1.14 * var(--u)) "Manrope Variable", "Outfit Variable";
+  font: 700 calc(1.14 * var(--u)) "Geist", "Outfit Variable";
   color: #a7fff2;
   letter-spacing: 0.14em;
 }
@@ -230,7 +247,7 @@ body .intro-veil,
   height: 0.7em;
 }
 .echo-start .ec-layout .ec-copy h1 {
-  font: 800 calc(6.55 * var(--u)) / 1.05 "Manrope Variable", "Outfit Variable";
+  font: 690 calc(6.55 * var(--u)) / 1.05 "Outfit Variable", "Geist";
   white-space: nowrap;
   margin: 0.15em 0;
   letter-spacing: -0.045em;
@@ -241,7 +258,7 @@ body .intro-veil,
   color: transparent;
 }
 .echo-start .ec-layout .ec-copy h2 {
-  font: 400 calc(2.86 * var(--u)) / 1.1 "Manrope Variable", "Outfit Variable";
+  font: 400 calc(2.86 * var(--u)) / 1.1 "Geist", "Outfit Variable";
   letter-spacing: -0.013em;
   margin: 0;
   color: #f7f6fe;
@@ -249,7 +266,7 @@ body .intro-veil,
 .echo-start .ec-layout .ec-description {
   margin: 0.58em 0 0;
   padding: 0;
-  font: 460 calc(1.34 * var(--u)) / 1.32 "Manrope Variable", "Outfit Variable";
+  font: 460 calc(1.34 * var(--u)) / 1.32 "Geist", "Outfit Variable";
   letter-spacing: -0.007em;
   color: #bacde2;
   white-space: nowrap;
@@ -290,12 +307,12 @@ body .intro-veil,
 }
 .echo-start .ec-metrics strong {
   color: #fff;
-  font: 650 calc(2.05 * var(--u)) / 1.05 "Manrope Variable", "Outfit Variable";
+  font: 650 calc(2.05 * var(--u)) / 1.05 "Geist", "Outfit Variable";
   letter-spacing: -0.014em;
   white-space: nowrap;
 }
 .echo-start .ec-metrics .ec-label {
-  font: 480 calc(1.34 * var(--u)) / 1.1 "Manrope Variable", "Outfit Variable";
+  font: 480 calc(1.34 * var(--u)) / 1.1 "Geist", "Outfit Variable";
   color: #afc6df;
   text-transform: none;
   letter-spacing: 0;
@@ -308,7 +325,7 @@ body .intro-veil,
   grid-template-columns: 59% 37%;
   gap: 4%;
   margin: calc(3.55 * var(--u)) 0 0;
-  font: 550 calc(1.32 * var(--u)) "Manrope Variable", "Outfit Variable";
+  font: 550 calc(1.32 * var(--u)) "Geist", "Outfit Variable";
 }
 .echo-start .ec-actions .ec-primary button {
   min-height: 0;
@@ -337,7 +354,7 @@ body .intro-veil,
   display: flex;
   gap: 1.25em;
   margin: calc(2.1 * var(--u)) 0 0;
-  font: 480 calc(1.32 * var(--u)) "Manrope Variable", "Outfit Variable";
+  font: 480 calc(1.32 * var(--u)) "Geist", "Outfit Variable";
   color: #eef;
 }
 .echo-start .ec-links svg {
@@ -361,7 +378,7 @@ body .intro-veil,
   margin: 0;
   text-align: center;
   color: #c9cfe3;
-  font: 380 calc(1.2 * var(--u)) "Manrope Variable", "Outfit Variable";
+  font: 380 calc(1.2 * var(--u)) "Geist", "Outfit Variable";
 }
 @media (min-width: 901px) {
   .echo-start .ec-layout {
@@ -429,12 +446,12 @@ body .intro-veil,
     0 6px 24px #0003;
   color: #e6e8f8;
   gap: 0.16em;
-  font: 400 calc(1.34 * var(--u)) "Manrope Variable", "Outfit Variable";
+  font: 400 calc(1.34 * var(--u)) "Geist", "Outfit Variable";
   padding: 0.65em 1.25em;
   border-radius: 1em;
 }
 .echo-start .ec-panel .ec-glass strong {
-  font: 700 2.45em/1 "Manrope Variable", "Outfit Variable";
+  font: 700 2.45em/1 "Geist", "Outfit Variable";
   color: #89ceff;
   letter-spacing: -0.03em;
 }
@@ -497,7 +514,7 @@ body .intro-veil,
   gap: 0;
 }
 .echo-start .heart-dock .mode-row button {
-  font: 430 1em "Manrope Variable", "Outfit Variable";
+  font: 430 1em "Geist", "Outfit Variable";
   height: 2.6em;
   border-radius: 0.6em;
   display: flex;
@@ -552,14 +569,14 @@ body .intro-caption {
   font-weight: 300;
 }
 body .intro-caption strong {
-  font: 730 calc(7.85 * var(--u)) / 1.06 "Manrope Variable", "Outfit Variable";
+  font: 730 calc(7.85 * var(--u)) / 1.06 "Geist", "Outfit Variable";
   letter-spacing: -0.04em;
 }
 body .intro-caption strong em {
   color: white;
 }
 body .intro-caption p {
-  font: 300 calc(1.75 * var(--u)) "Manrope Variable", "Outfit Variable";
+  font: 300 calc(1.75 * var(--u)) "Geist", "Outfit Variable";
   letter-spacing: 0.56em;
 }
 body .intro-track {
@@ -581,7 +598,7 @@ body .intro-veil button {
   outline: none;
   border-radius: 0.6em;
   padding: 0.55em 1.3em;
-  font: 400 calc(1.19 * var(--u)) "Manrope Variable", "Outfit Variable";
+  font: 400 calc(1.19 * var(--u)) "Geist", "Outfit Variable";
 }
 @media (max-width: 900px) {
   .workflow-stage .echo-start,
