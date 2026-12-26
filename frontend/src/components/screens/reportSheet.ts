@@ -1,3 +1,4 @@
+import { publicDemo } from "../../lib/api";
 import { efBand } from "../../lib/lvef";
 import type { StudyResult } from "../../lib/api";
 import type { jsPDF } from "jspdf";
@@ -34,7 +35,7 @@ export async function renderSheet(
   const ring = attention && lvFrame(s.lvContours, frame);
   const [scan, heat] = await Promise.all([
     (echo || attention) && original ? decode(original) : undefined,
-    ring && map ? decode(map) : undefined,
+    (ring || (attention && publicDemo && !s.lvContours)) && map ? decode(map) : undefined,
   ]);
   const width = sheetWidth,
     height = sheetHeight(layout),
@@ -183,17 +184,17 @@ export async function renderSheet(
         c.roundRect(x, y, w, h, 9);
         c.clip();
         c.drawImage(scan, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
-        if (overlay && heat && ring) {
+        if (overlay && heat) {
           c.globalAlpha = 0.72;
           c.translate(x + (w - iw) / 2, y + (h - ih) / 2);
           c.scale(iw / 112, ih / 112);
-          c.clip(new Path2D(lvPath(ring)));
+          if (ring) c.clip(new Path2D(lvPath(ring)));
           c.drawImage(heat, 0, 0, 112, 112);
         }
         c.restore();
       } else text("Unavailable for this frame", x + w / 2, y + h / 2, 15, false, "white", "center");
       box(x + 9, y + 9, 153, 25, 6, "#171c29", "#606778");
-      text(label + "  ·  Frame " + (frame + 1), x + 85, y + 26, 13, true, "white", "center", 142);
+      text((overlay && heat && !ring ? "Full Grad-CAM" : label) + "  ·  Frame " + (frame + 1), x + 85, y + 26, 13, true, "white", "center", 142);
     });
     y += h + 10;
   }

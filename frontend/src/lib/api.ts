@@ -1,5 +1,5 @@
 export const apiOrigin = (import.meta.env.VITE_API_ORIGIN || "").replace(/\/$/, "");
-export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "1";
+export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "1" || apiOrigin === "https://echonet-api-kartik-012.onrender.com";
 import { efBand } from "./lvef";
 export type ClinicalPresetId = "normal" | "borderline" | "reduced";
 
@@ -303,7 +303,7 @@ export const CLINICAL_PRESETS: Record<ClinicalPresetId, StudyResult> = {
 
 export async function checkBackendHealth(): Promise<BackendHealthStatus> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 1800);
+  const timeoutId = setTimeout(() => controller.abort(), publicDemo ? 120000 : 1800);
   try {
     const res = await fetch(apiOrigin + "/api/health", { signal: controller.signal });
     clearTimeout(timeoutId);

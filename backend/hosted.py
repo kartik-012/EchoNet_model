@@ -40,7 +40,15 @@ async def guard(request: Request, call_next):
 if os.getenv("FRONTEND_ORIGIN"):
     app.add_middleware(CORSMiddleware, allow_origins=[os.environ["FRONTEND_ORIGIN"]],
                        allow_methods=["GET","POST"], allow_headers=["Content-Type"])
-app.get("/api/health")(health)
+@app.get("/api/health")
+def hosted_health():
+    info = health()
+    if os.getenv("ECHONET_LOW_MEMORY"):
+        info.update(segmentation_device=None, runtime="r3d-float32-tiled",
+                    features_active=["R3D-18 LVEF", "32-frame preview", "Full-frame Grad-CAM"])
+    return info
+
+
 app.post("/api/preview")(preview_upload)
 app.post("/api/predict")(predict)
 

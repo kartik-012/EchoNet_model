@@ -6,8 +6,10 @@ import time
 import threading
 import json
 import base64
-import torch
-import torch.nn as nn
+LOW_MEMORY = bool(os.getenv("ECHONET_LOW_MEMORY"))
+if not LOW_MEMORY:
+    import torch
+    import torch.nn as nn
 import numpy as np
 from pathlib import Path
 
@@ -19,9 +21,9 @@ FILELIST_PATH = BASE_DIR.parent / "videos" / "EchoNet-Dynamic" / "FileList.csv"
 
 NUM_FRAMES = 32
 IMG_SIZE = 112
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = "cpu" if LOW_MEMORY else torch.device("cuda" if torch.cuda.is_available() else "cpu")
 SEGMENT_DEVICE = DEVICE
-if DEVICE.type == "cuda":
+if not LOW_MEMORY and DEVICE.type == "cuda":
     # Keep full float32 arithmetic for the overlays. On 4 GB cards reserve
     # VRAM for the large U-Net and keep the original CPU EF/Grad-CAM path.
     torch.backends.cudnn.allow_tf32 = False
@@ -31,7 +33,7 @@ if DEVICE.type == "cuda":
 # ============================================================
 # ARCHITECTURE DEFINITION
 # ============================================================
-class EFPredictor3D(nn.Module):
+class EFPredictor3D(object if LOW_MEMORY else nn.Module):
     def __init__(self):
         super().__init__()
         import torchvision.models.video as video_models
@@ -347,9 +349,14 @@ def _decode_media(media_path: str, metadata=None):
 # ============================================================
 def attention_sequence(cam):
     """Interpolate the actual last-block activation grid. Use one scale across the clip."""
-    values = torch.as_tensor(cam, dtype=torch.float32)[None, None]
-    maps = torch.nn.functional.interpolate(values, size=(NUM_FRAMES, IMG_SIZE, IMG_SIZE),
-                                           mode="trilinear", align_corners=False)[0, 0].numpy()
+    if LOW_MEMORY:
+        # Half-pixel bilinear resize in space, then interpolate in time.
+        spatial = np.stack([cv2.resize(m, (IMG_SIZE, IMG_SIZE)) for m in cam])
+        maps = cv2.resize(spatial.reshape(len(cam), -1), (IMG_SIZE**2, NUM_FRAMES)).reshape(NUM_FRAMES, IMG_SIZE, IMG_SIZE)
+    else:
+        values = torch.as_tensor(cam, dtype=torch.float32)[None, None]
+        maps = torch.nn.functional.interpolate(values, size=(NUM_FRAMES, IMG_SIZE, IMG_SIZE),
+                                               mode="trilinear", align_corners=False)[0, 0].numpy()
     maps = maps / max(float(maps.max()), 1e-8)
     images = []
     for intensity in maps:
@@ -396,7 +403,7 @@ def _analyze(media_path, original_filename, dataset):
     rgb_frames = [cv2.cvtColor(f, cv2.COLOR_BGR2RGB) for f in sampled_bgr]
     arr = np.array(rgb_frames, dtype=np.float32) / 255.0
 
-    tensor = torch.tensor(arr).permute(3, 0, 1, 2).unsqueeze(0).to(DEVICE)
+    tensor = arr if LOW_MEMORY else torch.tensor(arr).permute(3, 0, 1, 2).unsqueeze(0).to(DEVICE)
     # Share one forward pass between the EF estimate and its explanation.
     raw_pred, cam = gradcam.predict_with_cam(tensor)
     base_ai_ef = float(raw_pred * 100.0)

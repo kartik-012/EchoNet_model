@@ -1,41 +1,84 @@
-"""Memory-mapped R3D-18 forward pass for constrained CPU hosts."""
-import torch
-from torch.nn import functional as F
+"""Float32 R3D-18 for the 512 MiB host. Convert once at image build time."""
+from pathlib import Path
+import numpy as np
+
+
+def export(path):
+    import torch
+    folder = path.with_suffix(".arrays")
+    folder.mkdir(exist_ok=True)
+    for name, tensor in torch.load(path, weights_only=True, map_location="cpu", mmap=True).items():
+        arr = tensor.numpy()
+        if arr.ndim == 5:
+            # [out, in, time, y, x] -> [flat receptive field, out]
+            arr = arr.transpose(2, 3, 4, 1, 0).copy()
+        np.save(folder / name, arr)
+
+
+def convolution(x, kernel, stride):
+    t, h, w, _, channels = kernel.shape
+    if t == 1:
+        return x[::stride[0], ::stride[1], ::stride[2]] @ kernel[0, 0, 0]
+    padded = np.pad(x, [(n//2, n//2) for n in (t,h,w)] + [(0,0)])
+    windows = np.lib.stride_tricks.sliding_window_view(padded, (t,h,w), axis=(0,1,2))
+    windows = windows[::stride[0], ::stride[1], ::stride[2]].transpose(0,1,2,4,5,6,3)
+    out = np.empty((*windows.shape[:3], channels), dtype=np.float32)
+    weights = kernel.reshape(-1, channels)
+    # Bound temporary patches to about 8 MiB, even for early 56x56 feature maps.
+    rows = max(1, 2**21 // (weights.shape[0] * out.shape[2]))
+    for frame, dest in zip(windows, out):
+        for i in range(0, len(frame), rows):
+            block = np.ascontiguousarray(frame[i:i+rows]).reshape(-1, weights.shape[0])
+            np.matmul(block, weights, out=dest[i:i+rows].reshape(-1, channels))
+            del block
+    return out
 
 
 class HostedR3D:
     def __init__(self, path, embeddings):
-        self.weights = torch.load(path, weights_only=True, mmap=True, map_location="cpu")
+        folder = path.with_suffix(".arrays")
+        self.weights = {p.stem: np.load(p, mmap_mode="r") for p in folder.glob("*.npy")}
         self.embeddings = embeddings
 
     def predict_with_cam(self, video):
         w = self.weights
-
-        def conv(x, name, stride=1, padding=1, capture=False):
-            y = F.conv3d(x, w[name + ".0.weight"], stride=stride, padding=padding)
-            if capture:
-                y.requires_grad_()
-                activations.append(y)
+        def conv(x, name, stride=(1,1,1), capture=False):
+            y = convolution(x, w[name + ".0.weight"], stride)
             bn = name + ".1."
-            return F.batch_norm(y, w[bn+"running_mean"], w[bn+"running_var"],
-                                w[bn+"weight"], w[bn+"bias"], training=False)
+            scale = w[bn+"weight"] / np.sqrt(w[bn+"running_var"] + 1e-5)
+            if capture:
+                activations.extend((y.copy(), scale))
+            y -= w[bn+"running_mean"]
+            y *= scale
+            y += w[bn+"bias"]
+            return y
 
         activations = []
-        x = conv(video, "backbone.stem", (1, 2, 2), (1, 3, 3)).relu_()
+        x = conv(video, "backbone.stem", (1,2,2))
+        np.maximum(x, 0, out=x)
         for stage in range(1, 5):
             for block in range(2):
                 prefix = f"backbone.layer{stage}.{block}."
-                stride = 2 if stage > 1 and block == 0 else 1
-                residual = x if stride == 1 else conv(x, prefix+"downsample", stride, 0)
-                x = conv(x, prefix+"conv1", stride).relu_()
+                down = stage > 1 and block == 0
+                stride = (2,2,2) if down else (1,1,1)
+                residual = conv(x, prefix+"downsample", stride) if down else x
+                x = conv(x, prefix+"conv1", stride)
+                np.maximum(x, 0, out=x)
                 x = conv(x, prefix+"conv2", capture=(stage == 4 and block == 1))
-                x = (x + residual).relu_()
+                x += residual
+                np.maximum(x, 0, out=x)
                 del residual
-        features = x.mean((2, 3, 4))
-        self.embeddings["embedding"] = features.detach().numpy()
-        score = F.linear(features, w["backbone.fc.weight"], w["backbone.fc.bias"])
-        activation = activations[0]
-        gradient, = torch.autograd.grad(score, activation)
-        with torch.no_grad():
-            cam = (gradient.mean((2, 3, 4), keepdim=True) * activation).sum(1).relu()
-        return score.item(), cam.squeeze().numpy()
+        features = x.mean((0,1,2))[None]
+        self.embeddings["embedding"] = features
+        fc = w["backbone.fc.weight"]
+        score = features @ fc.T + w["backbone.fc.bias"]
+        activation, scale = activations
+        # Exact chain rule through inference BatchNorm, residual ReLU, GAP and FC.
+        n = np.prod(x.shape[:3]).item()
+        gradient = (x > 0) * (fc[0] / n) * scale
+        cam = (gradient.mean((0,1,2)) * activation).sum(-1)
+        return score.item(), np.maximum(cam, 0)
+
+
+if __name__ == "__main__":
+    export(Path("model/final_ef_model.pt"))

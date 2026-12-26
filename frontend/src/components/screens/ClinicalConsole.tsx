@@ -625,7 +625,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                         ))}
                       </select>
                     ) : (
-                      panes[i]
+                      i === 1 && publicDemo && !s.lvContours ? "Grad-CAM (full frame)" : panes[i]
                     )}
                     {i === 1 && s.lvContours?.some(points => points?.length) && (
                       <button className="lv-switch" aria-label="Toggle estimated LV mask"
@@ -667,7 +667,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                     >
                       {i < 2 && (raw[f] ? <ScanFrame frames={raw} frame={f} alt={"Scan frame " + (f + 1)} /> : scan(f))}
                       {i === 1 &&
-                        (heat[f] && s.lvContours?.[f] ? (
+                        (heat[f] && (s.lvContours?.[f] || (publicDemo && !s.lvContours)) ? (
                           <LvMask contours={s.lvContours} frame={f} frames={heat} threshold={threshold} mode={mask} opacity={camVisible ? opacity / 100 : 0}>
                             <img alt="Grad-CAM" src={heat[f]} />
                           </LvMask>
@@ -963,7 +963,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
       <footer className="cc-footer">
         <span>
           <Info />
-          Research prototype · Not for clinical diagnosis
+          {publicDemo ? "Research only · Volumes and confidence are illustrative" : "Research prototype · Not for clinical diagnosis"}
         </span>
         <button onClick={xai} aria-label="Grad-CAM">
           <FlaskConical /> XAI Lab

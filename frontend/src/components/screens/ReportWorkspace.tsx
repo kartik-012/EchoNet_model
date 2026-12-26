@@ -186,7 +186,7 @@ function Scan({ s, i, opacity = 0, split = 0, mask = "Off", synced = false }: {
           {overlay && <img alt="Grad-CAM" src={overlay} />}
         </LvMask>
       )}
-      {(!overlay || !s.lvContours?.[i]) && opacity > 0 && <small>LV attention unavailable for this frame</small>}
+      {(!overlay || (!s.lvContours?.[i] && !(publicDemo && !s.lvContours))) && opacity > 0 && <small>LV attention unavailable for this frame</small>}
     </div>
   );
 }
@@ -688,7 +688,7 @@ export function DashboardScreen({
                         s.attentionGrid.join(" × ") +
                         " activations interpolated across 32 samples. Bars show mean relative activation."
                       : "Illustrative attention map."}{" "}
-                    Enhanced color scale inside the estimated LV. Bars use the full frame.
+                    {publicDemo && !s.lvContours ? "Full-frame attention. LV segmentation is available locally." : "Enhanced color scale inside the estimated LV. Bars use the full frame."}
                   </span>
                 </small>
               </div>
