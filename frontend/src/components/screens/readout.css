@@ -4,7 +4,7 @@
   --soft: #bbbcd1;
   --unit: min(1vw, 1.8vh);
   font:
-    400 clamp(14px, 1.11vw, 21px) / 1.35 "Outfit Variable",
+    400 clamp(14px, 1.11vw, 21px) / 1.35 "Manrope Variable", "Outfit Variable",
     sans-serif;
   background: radial-gradient(ellipse at 57% 50%, #191a3066, transparent 63%), #06070d;
   padding: 2vh 3.5vw 1vh;

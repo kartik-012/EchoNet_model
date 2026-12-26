@@ -6,13 +6,13 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { ArrowRight, ChevronRight, CircleCheck, CircleAlert, ClipboardCheck, Cpu, FileVideo, Film, FolderOpen, Frame, HardDrive, Layers, LoaderCircle, Repeat, Info } from "lucide-react";
 import { fetchBackendSamples, type ClinicalPresetId } from "../../lib/api";
 import { StudyViewer, type Preview } from "./StudyViewer";
-import { Action } from "./Action";
 import "./study.css";
 import "./studyStudio.css";
 import {GlassFile} from "./GlassFile";
 
 interface UploadScreenProps {
   leaving: boolean;
+  visible: boolean;
   onProceedToProcessing: (id: ClinicalPresetId, name: string, file: File | null, sample: string | null, frames:string[], fps?:number | null) => void;
 }
 
@@ -112,7 +112,7 @@ function captureCine(screen:HTMLElement){
   return frame;
 }
 
-export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) {
+export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScreenProps) {
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<XMLHttpRequest | null>(null);
   const [source,setSource] = useState<File|string|null>(null);
@@ -139,7 +139,10 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
   const [replacement,setReplacement] = useState<"closing"|"waiting"|null>(null);
   const closing = replacement==="closing";
   const preview = replacement==="waiting" ? undefined : data;
-  const opening = !!preview && (shown !== preview || !!slide) && !reduced;
+  // Local files can play before the server has counted and sampled the frames.
+  const localMovie = !!file && !problem && /\.(webm|mp4|mov|mkv|avi)$/i.test(file.name);
+  const staged = !!preview || (localMovie && busy && !replacement);
+  const opening = !!preview && !localMovie && (shown !== preview || !!slide) && !reduced;
   const transitioning = opening || closing;
   const canRun = !replacement && !opening && !queuedCase;
   const ready = !!data?.eligible && data.model && !problem;
@@ -237,7 +240,7 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
   },[queuedCase,previews,failed]);
 
   const animateUpload = closing || (opening && !shown && !slide);
-  const uploadVisible = !preview || animateUpload;
+  const uploadVisible = !staged || animateUpload;
 
   useLayoutEffect(()=>{
     if(replacement==="waiting") grid.current?.querySelector<HTMLButtonElement>(".study-drop")?.focus({preventScroll:true});
@@ -251,11 +254,11 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
       setShown(closing ? undefined : preview);
       if(closing)setReplacement("waiting");
     }
-    if(!preview || reduced){finish();return}
+    if(!preview || reduced || (localMovie && !closing)){finish();return}
     if(!transitioning || !grid.current)return;
     const root=grid.current;
     const animations:Animation[]=[];
-    const duration=animateUpload?1180:520;
+    const duration=animateUpload?540:290;
     const easing="cubic-bezier(.38,0,.12,1)";
     function animate(target:string|HTMLElement,frames:Keyframe[],delay=0,length=duration,curve=easing){
       const el=typeof target==="string"?root.querySelector<HTMLElement>(target):target;
@@ -271,7 +274,7 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
       if(screen && incoming){
         const {frame,direction}=slide;
         screen.prepend(frame);
-        const duration=740;
+        const duration=330;
         const ease="cubic-bezier(.32,0,.12,1)";
         let cancelled=false;
         incoming.style.visibility="hidden";
@@ -310,7 +313,7 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
       const cases=root.parentElement?.querySelector<HTMLElement>(".study-cases")
       if(cases&&window.innerWidth>900){
         animate(cases,[{transform:"translateX(-8%) rotateY(-5deg) scale(1.08)",opacity:.68},{transform:"none",opacity:1}],0,duration*.73)
-        animate(".study-checks",[{opacity:0,translate:"0 -22px"},{opacity:1,translate:"0 0"}],230,660)
+        animate(".study-checks",[{opacity:0,translate:"0 -22px"},{opacity:1,translate:"0 0"}],duration*.19,duration*.56)
       }
       // Move a full-size layer through its clipped grid slot instead of relaying out every child.
       const clipPath = `inset(0 0 ${travel}px round 15px)`;
@@ -323,10 +326,10 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
         {opacity:1,transform:"scale(1)"},
         {opacity:.85,transform:"scale(.78)",offset:.48},
         {opacity:0,transform:"scale(.52)"}
-      ],0,800);
-      animate(".study-file",[{opacity:1},{opacity:0}],0,260);
-      animate(".sample-picker",[{opacity:1},{opacity:0}],0,330);
-      animate(".study-summary",[{opacity:0},{opacity:1}],740,440);
+      ],0,duration*.68);
+      animate(".study-file",[{opacity:1},{opacity:0}],0,duration*.22);
+      animate(".sample-picker",[{opacity:1},{opacity:0}],0,duration*.28);
+      animate(".study-summary",[{opacity:0},{opacity:1}],duration*.62,duration*.38);
     }
     animate(".study-view",[
       {opacity:0,clipPath:animateUpload?"inset(0 0 98% round 18px)":"inset(0 0 0 12% round 14px)"},
@@ -349,7 +352,7 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
       if(!cancelled)finish();
     });
     return ()=>{cancelled=true;animations.forEach(a=>a.cancel())};
-  },[preview,reduced,transitioning,closing,animateUpload,slide]);
+  },[preview,reduced,transitioning,closing,animateUpload,slide,localMovie]);
 
   const picker = <div className="sample-picker" data-no-swipe="true" onKeyDown={e=>{if(e.key==="Escape" && browse){e.stopPropagation();setBrowse(false)}}}>
             <button type="button" aria-expanded={browse} onClick={()=>setBrowse(!browse)}><FolderOpen/> Browse dataset samples</button>
@@ -395,7 +398,7 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
   </>;
 
   return <div className={"study-page pacs-scroll"+(leaving ? " sending" : "")}>
-    <div className={"study-shell studio-study"+(preview?" staged":" empty-study")+(uploadVisible?" upload-first":" has-preview")+(transitioning?" opening":"")+(replacement?" replacing":"")}>
+    <div className={"study-shell studio-study"+(staged?" staged":" empty-study")+(uploadVisible?" upload-first":" has-preview")+(transitioning?" opening":"")+(replacement?" replacing":"")}>
       <div className="study-title">
         <h1>Prepare echocardiogram</h1>
         <p>Stage 02 · Apical four-chamber study</p>
@@ -408,12 +411,12 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
           >
           {previews[item.file] ? <img alt="" src={previews[item.file].frames[9]} /> : <Film />}
           <i style={{background:efBand(+item.ef).color}}/>
-          <span>{preview&&item.id==="normal"?"Normal":item.name}{preview&&<small>{{normal:"Preserved LV systolic function",borderline:"Mild LV systolic dysfunction",reduced:"Severely reduced LV function"}[item.id]}</small>}</span>
+          <span>{staged&&item.id==="normal"?"Normal":item.name}{staged&&<small>{{normal:"Preserved LV systolic function",borderline:"Mild LV systolic dysfunction",reduced:"Severely reduced LV function"}[item.id]}</small>}</span>
           <b className="ref-value" style={{color:efBand(+item.ef).color}}>{item.ef}%</b><ChevronRight className="case-arrow"/>
           {source===item.file&&<motion.div className="selection-mark" layoutId="study-selection"/>}
           <em/>
         </motion.button>)}
-          {!preview && picker}
+          {!staged && picker}
 
       </div>
       <div ref={grid} className="study-grid" data-active={busy}>
@@ -426,14 +429,22 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
           {controls}
 
         </section>}
-        {preview && <div className="study-summary" data-no-swipe="true">
+        {staged && <div className="study-summary" data-no-swipe="true">
           <FileVideo/>
-          <div><strong title={name}>{name}</strong><small>{file?"Uploaded study":preset?"Reference study":"Dataset sample"} · {bytes(preview.bytes)}</small></div>
-          <button type="button" disabled={transitioning || leaving} onClick={()=>{setQueuedCase(undefined);setReplacement("closing")}}><FolderOpen/>Replace</button>
+          <div><strong title={name}>{name}</strong><small>{file?"Uploaded study":preset?"Reference study":"Dataset sample"} · {bytes(preview?.bytes ?? file?.size ?? 0)}</small></div>
+          <button type="button" disabled={transitioning || leaving} onClick={()=>{
+            setQueuedCase(undefined);
+            if (preview) { setReplacement("closing"); return; }
+            pending.current?.abort();
+            pending.current = null;
+            setSource(null);
+            setProgress(undefined);
+          }}><FolderOpen/>Replace</button>
         </div>}
-        {preview && <StudyViewer key={name + (file ? "-upload" : "-dataset")} data={preview} status={status} opening={transitioning}/>}
+        {staged && <StudyViewer file={file} visible={visible} key={name + (file ? "-upload" : "-dataset")} data={preview} status={progress === 100 ? "Preparing 32 model frames…" : status} opening={transitioning}/>}
         <section className="study-checks">
           <h2>Study readiness</h2>
+          {busy && localMovie && <div role="status" className="input-checks"><div><LoaderCircle className="motion-safe:animate-spin"/>Preparing model input…</div></div>}
           {data&&<div className="input-checks">
             <div>{data.eligible?<CircleCheck/>:<CircleAlert/>}{data.eligible?data.required+" frames":"Requires 32 frames"}</div>
             <div>{data.model?<CircleCheck/>:<CircleAlert/>}{data.model?data.size+" × "+data.size:"Model unavailable"}</div>
@@ -467,9 +478,9 @@ export function UploadScreen({onProceedToProcessing,leaving}:UploadScreenProps) 
       <footer>
         <small>Research use only.</small>
         <span><Info/>{!source?(publicDemo?"Public demo. Upload only de-identified studies. Reference videos are local only.":"Upload a study or select a reference case."):preset?"Reference LVEF is shown separately from the model estimate.":ready?"Confirm A4C view and depth before inference.":"Review the input checks."}</span>
-        <Action kind="study-run" disabled={!ready || leaving || !canRun} run={runInference}>
+        <button type="button" className="ec-action study-run" disabled={!ready || leaving || !canRun} onClick={runInference}>
           {leaving?"Starting inference":"Run AI inference"} <kbd>Enter</kbd> <ArrowRight/>
-        </Action>
+        </button>
       </footer>
     </div>
   </div>;

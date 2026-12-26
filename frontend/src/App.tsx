@@ -319,6 +319,7 @@ export const App: React.FC = () => {
               className="screen-study h-full w-full col-start-1 row-start-1 min-w-0 min-h-0">
               <UploadScreen
                 key={studySession}
+                visible={currentScreen === "upload"}
                 leaving={currentScreen === "processing"}
                 onProceedToProcessing={handleProceedToProcessing}
               />

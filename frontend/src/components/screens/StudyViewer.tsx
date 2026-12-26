@@ -116,7 +116,7 @@ function useViewerZoom(viewer: React.RefObject<HTMLDivElement | null>, reduced: 
     }
     if(reduced || !previous.current.size)return;
     el.classList.add("zooming");
-    const options={duration:full?720:620,easing:"cubic-bezier(.22,.8,.18,1)"};
+    const options={duration:full?360:290,easing:"cubic-bezier(.22,.8,.18,1)"};
     const animations:Animation[]=[];
     previous.current.forEach((from,part)=>{
       const to=part.getBoundingClientRect();
@@ -189,8 +189,8 @@ function useViewerZoom(viewer: React.RefObject<HTMLDivElement | null>, reduced: 
   return {full,toggleFull,slot:slot.current};
 }
 
-export function StudyViewer({ data, status, opening }: {
-  data?: Preview; status: string; opening: boolean;
+export function StudyViewer({ data, status, opening, file, visible }: {
+  data?: Preview; status: string; opening: boolean; file: File | null; visible: boolean;
 }) {
   const reduced = useReducedMotion();
   const viewer = useRef<HTMLDivElement>(null);
@@ -216,12 +216,33 @@ export function StudyViewer({ data, status, opening }: {
   const canPlay = !opening && count > 1;
   const video = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [localFailed, setLocalFailed] = useState(false);
   const [sourceIndex, setSourceIndex] = useState(0);
+  // Keep the source local. The 32 model samples are thumbnails, not a video stream.
+  const [localVideo, setLocalVideo] = useState<string>();
+  useEffect(() => {
+    if (!file || !/\.(webm|mp4|mov|mkv|avi)$/i.test(file.name)) {
+      setLocalVideo(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setLocalFailed(false);
+    setVideoFailed(false);
+    setLocalVideo(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const videoUrl = localFailed ? data?.video : localVideo ?? data?.video;
+  const handleMediaError = () => {
+    // Unsupported local codecs (such as some AVI files) can still have a
+    // browser-compatible preview supplied by the server.
+    if (localVideo && !localFailed) setLocalFailed(true);
+    else setVideoFailed(true);
+  };
   const showRibbon = ribbon && !!data?.eligible;
-  // The same media clock runs in both modes. Switching views only changes
-  // which frame representation and timeline units are visible.
-  const hasVideo = !!(data?.video && data.fps && !videoFailed && canPlay);
-  const native = hasVideo && !showRibbon;
+  // Ribbon controls seek model samples. The 2D timeline addresses source frames.
+  const hasVideo = !!videoUrl && !videoFailed && (!data || (!!data.fps && canPlay));
+  const playable = canPlay || (!data && hasVideo);
+  const native = hasVideo && !!data && !showRibbon;
   const length = native ? data!.count : count;
   const active = native ? sourceIndex : index;
   const sourcePosition = (frame:number) =>
@@ -235,47 +256,62 @@ export function StudyViewer({ data, status, opening }: {
   };
   useEffect(() => {
     if (video.current) video.current.playbackRate = speed;
-  }, [speed,hasVideo]);
+  }, [speed,hasVideo,videoUrl]);
   useEffect(() => {
     const el = video.current;
-    if (!el || !hasVideo || !playing || !data?.fps) { el?.pause(); return; }
+    if (!el || !visible || !hasVideo || !playing) return;
+    let cancelled = false;
+    el.play().catch(() => {
+      if (!cancelled) handleMediaError();
+    });
+    return () => { cancelled = true; el.pause(); };
+  }, [visible, videoUrl, hasVideo, playing]);
+
+  // Attaching the timeline must not restart playback or override a user's pause.
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !visible || !hasVideo || !data?.fps) return;
     const fps=data.fps, last=data.count-1;
     let cancelled = false, frame = 0;
-    // Let the video keep time offscreen without rebuilding the filmstrip on every tick.
-    const panel = el.closest<HTMLElement>("[data-panel]");
-    let hiddenAt = 0;
-    const update = () => {
-      frame = requestAnimationFrame(update);
-      if (panel?.inert) {
-        hiddenAt ||= performance.now();
-        if (performance.now() - hiddenAt > 800) return;
-      } else hiddenAt = 0;
-      const current = Math.min(last, el.currentTime * fps);
-      setSourceIndex(Math.round(current));
-      setPosition(current * (count-1) / Math.max(1,last));
+    // Let the decoder present the video independently. Only update the UI
+    // when a new source frame is displayed, not at the monitor refresh rate.
+    let callback = 0, previous = -1;
+    const update = (_now: number, info?: VideoFrameCallbackMetadata) => {
+      if (cancelled) return;
+      const current = Math.min(last, Math.round((info?.mediaTime ?? el.currentTime) * fps));
+      if (current !== previous) {
+        previous = current;
+        setSourceIndex(current);
+        setPosition(current * (count-1) / Math.max(1,last));
+      }
+      if (typeof el.requestVideoFrameCallback === "function")
+        callback = el.requestVideoFrameCallback(update);
+      else frame = requestAnimationFrame(update);
     };
-    el.play().then(() => { if (!cancelled) update(); }).catch(() => {
-      if (!cancelled) setVideoFailed(true);
-    });
-    return () => { cancelled = true; cancelAnimationFrame(frame); el.pause(); };
-  }, [hasVideo, playing, count, data]);
+    if (playing) update(0);
+    else if (el.currentTime > 0) {
+      const current = Math.min(last, Math.round(el.currentTime * fps));
+      setSourceIndex(current);
+      setPosition(current * (count-1) / Math.max(1,last));
+    }
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      if (callback) el.cancelVideoFrameCallback(callback);
+    };
+  }, [visible, videoUrl, hasVideo, playing, count, data]);
   const step = (delta: number) => {
     setPlaying(false);
     seek(loop ? (active + delta + length) % length : Math.max(0, Math.min(length-1, active + delta)));
   };
   useEffect(() => {
-    if (hasVideo || !canPlay || !playing) return;
+    if (!visible || hasVideo || !canPlay || !playing) return;
     // One clock drives the continuous strip and the nearest decoded image.
     let previous = performance.now();
     let frame = 0;
-    const panel = viewer.current?.closest<HTMLElement>("[data-panel]");
-    const period = 1000 * duration / (count * speed);
+    // Keep the sampled fallback moving on clips that cannot play natively.
+    const period = 1000 * Math.min(duration / count, 1 / 8) / speed;
     const tick = (now: number) => {
-      // Keep elapsed time, but skip hidden React renders until the slide back.
-      if (panel?.inert && !panel.hasAttribute("data-sliding")) {
-        frame = requestAnimationFrame(tick);
-        return;
-      }
       const delta = Math.max(0, now - previous) / period;
       previous = now;
       setPosition(p => loop ? (p + delta) % count : Math.min(count - 1, p + delta));
@@ -283,7 +319,7 @@ export function StudyViewer({ data, status, opening }: {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [hasVideo, canPlay, playing, loop, count, speed, duration]);
+  }, [visible, hasVideo, canPlay, playing, loop, count, speed, duration]);
   useEffect(() => {
     if (!hasVideo && !loop && canPlay && position >= count-1) {
       setPosition(count-1);
@@ -292,16 +328,16 @@ export function StudyViewer({ data, status, opening }: {
   }, [hasVideo, loop, canPlay, count, position]);
   const scrub = (i: number) => { setPlaying(false); seek(i); };
   const togglePlay = () => {
-    if (!playing && active === length-1) seek(0);
+    if (canPlay && !playing && active === length-1) seek(0);
     if (playing && !hasVideo) setPosition(index);
     setPlaying(!playing);
   };
 
   useEffect(()=>{
     function keys(e:KeyboardEvent){
-      if(!canPlay || e.defaultPrevented || e.target!==document.body || viewer.current?.closest("[inert]") || document.querySelector('[role="dialog"]'))return;
+      if(!playable || e.defaultPrevented || e.target!==document.body || viewer.current?.closest("[inert]") || document.querySelector('[role="dialog"]'))return;
       if(e.key===" "){e.preventDefault();togglePlay()}
-      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();step(e.key==="ArrowLeft"?-1:1)}
+      if(canPlay && (e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();step(e.key==="ArrowLeft"?-1:1)}
     }
     document.addEventListener("keydown",keys);
     return ()=>document.removeEventListener("keydown",keys);
@@ -317,27 +353,26 @@ export function StudyViewer({ data, status, opening }: {
         <button disabled={!data?.eligible} aria-pressed={showRibbon} onClick={() => setRibbon(true)}>Cine ribbon</button>
       </div>
     </div>
-    <div className="cine-stage" tabIndex={canPlay ? 0 : -1} role="group"
+    <div className="cine-stage" tabIndex={playable ? 0 : -1} role="group"
       aria-label="Study frames. Space plays or pauses. Arrow keys step frames."
       onKeyDown={e => {
-        if (!canPlay) return;
+        if (!playable) return;
         if (e.key === " ") { e.preventDefault(); togglePlay(); }
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        if (canPlay && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
           e.preventDefault();
           step(e.key === "ArrowLeft" ? -1 : 1);
         }
       }}>
-      {!data ? <div className="viewer-status">{status}</div> :
+      {!data && !hasVideo ? <div className="viewer-status">{status}</div> :
         <div className="cine-screen">
-          {data.video && !videoFailed && <video ref={video} muted playsInline loop={loop}
-            aria-label="Full-rate study video" className="cine-plane cine-video" style={{opacity:native ? 1 : 0}}
-            src={data.video} onError={() => setVideoFailed(true)}
+          {videoUrl && !videoFailed && <video ref={video} muted playsInline loop={loop}
+            aria-label="Full-rate study video" className="cine-plane cine-video" style={{opacity:hasVideo ? 1 : 0}}
+            src={videoUrl} onError={handleMediaError}
             onEnded={() => {
-              setSourceIndex(data.count-1);
-              setPosition(count-1);
+              if (data) { setSourceIndex(data.count-1); setPosition(count-1); }
               setPlaying(false);
             }} />}
-          <img draggable={false} alt={`Study frame ${active+1}`} src={frames[index]} className="cine-plane" />
+          {data && <img draggable={false} alt={`Study frame ${active+1}`} src={frames[index]} className="cine-plane" aria-hidden={hasVideo} style={{visibility:hasVideo ? "hidden" : "visible"}} />}
         </div>}
     </div>
     {data?.eligible && <div className="ribbon-slide" aria-hidden={!showRibbon}>
@@ -346,23 +381,23 @@ export function StudyViewer({ data, status, opening }: {
       position={playing ? position : index} playing={playing} />
     </div>}
     <div className="cine-caption">
-      <span>{data ? count > 1 ? `${native ? length+" source frames" : count+" sampled frames"} · ${data.fps ? duration.toFixed(2)+" s" : "12 fps preview"}` : "Single frame" : status}</span>
+      <span>{data ? count > 1 ? `${native ? length+" source frames" : count+(hasVideo ? " samples · "+Number(data.fps!.toFixed(2))+" FPS" : " sampled frames")} · ${data.fps ? duration.toFixed(2)+" s" : "12 fps preview"}` : "Single frame" : status}</span>
       {data?.eligible && <span className="cine-hint" aria-hidden={!showRibbon}><Hand/>Drag filmstrip to scrub</span>}
     </div>
     <div className="cine-controls">
-      <button className="play-toggle" disabled={!canPlay} aria-label={playing && canPlay ? "Pause" : "Play"}
+      <button className="play-toggle" disabled={!playable} aria-label={playing && playable ? "Pause" : "Play"}
         onClick={togglePlay}>
-        {playing && canPlay ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
+        {playing && playable ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
       </button>
       <button disabled={!canPlay} aria-label="Previous frame" onClick={() => step(-1)}><ChevronLeft /></button>
       <button disabled={!canPlay} aria-label="Next frame" onClick={() => step(1)}><ChevronRight /></button>
       <output>{count ? String(active+1).padStart(2,"0") : "–"} / {length || "–"}</output>
       <input type="range" aria-label="Frame timeline" min="0" max={Math.max(0,length-1)} value={active} disabled={!canPlay}
         style={{backgroundSize: `${100*active / Math.max(1,length-1)}% 100%`}} onChange={e => scrub(+e.target.value)} />
-      <select disabled={!canPlay} aria-label="Playback speed" value={speed} onChange={e => setSpeed(+e.target.value)}>
+      <select disabled={!playable} aria-label="Playback speed" value={speed} onChange={e => setSpeed(+e.target.value)}>
         {[0.25,0.5,1,1.5,2].map(v => <option key={v} value={v}>{v}×</option>)}
       </select>
-      <button disabled={!canPlay} aria-label="Loop" aria-pressed={loop} onClick={() => setLoop(!loop)}><Repeat /></button>
+      <button disabled={!playable} aria-label="Loop" aria-pressed={loop} onClick={() => setLoop(!loop)}><Repeat /></button>
       <button aria-label={full ? "Exit fullscreen" : "Fullscreen"} onClick={toggleFull}>{full ? <Minimize/> : <Maximize/>}</button>
     </div>
   </div>

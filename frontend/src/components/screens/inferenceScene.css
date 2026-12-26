@@ -1,6 +1,6 @@
 section.inference-room.processing-view.flow-lab {
-  font-family: "Outfit Variable", sans-serif;
-  background: radial-gradient(ellipse at 55% 45%, #12112b99, transparent 65%), #05060d;
+  font-family: "Manrope Variable", "Outfit Variable", sans-serif;
+  background: radial-gradient(ellipse at 55% 45%, #11212b99, transparent 65%), #030913;
   padding: 0;
   overflow: auto;
   display: block;
@@ -47,8 +47,8 @@ section.inference-room.processing-view.flow-lab {
   perspective: 1200px;
   --orbit: 0deg;
   background:
-    radial-gradient(ellipse 20% 42% at 88% 50%, #6435d835, transparent),
-    radial-gradient(ellipse 35% 38% at 54% 53%, #41279422, transparent);
+    radial-gradient(ellipse 20% 42% at 88% 50%, #359ad835, transparent),
+    radial-gradient(ellipse 35% 38% at 54% 53%, #276b9422, transparent);
 }
 .scene-floor {
   position: absolute;
@@ -59,7 +59,7 @@ section.inference-room.processing-view.flow-lab {
   background:
     radial-gradient(ellipse 12% 9% at 88% 35%, #676bffac, transparent),
     radial-gradient(ellipse 5% 28% at 88% 37%, #4045d56b, transparent),
-    radial-gradient(ellipse 60% 18% at 55% 24%, #6c69ee26, transparent),
+    radial-gradient(ellipse 60% 18% at 55% 24%, #69bbee26, transparent),
     linear-gradient(transparent 21%, #525fb220 25%, transparent);
   mask-image: linear-gradient(90deg, transparent, black 15%, black 94%, transparent);
 }
@@ -79,7 +79,7 @@ section.inference-room.processing-view.flow-lab {
   top: 37.5%;
   width: 66.458333%;
   height: 27.5%;
-  filter: drop-shadow(0 0 1.5px #995aff);
+  filter: drop-shadow(0 0 1.5px #5ac0ff);
 }
 .neural-glass > svg,
 .neural-glass > .network-layers {
@@ -98,7 +98,7 @@ section.inference-room.processing-view.flow-lab {
   width: 27%;
   height: 86%;
   top: -2%;
-  filter: drop-shadow(0 0 9px #7856ff99) drop-shadow(0 0 26px #453ad864);
+  filter: drop-shadow(0 0 9px #56bfff99) drop-shadow(0 0 26px #3a9cd864);
 }
 .input-stack {
   position: absolute;
@@ -118,10 +118,10 @@ section.inference-room.processing-view.flow-lab {
   width: 66%;
   height: 88%;
   background: #03040a;
-  border: 1px solid #c1bbf0;
+  border: 1px solid #bbdcf0;
   box-shadow:
-    inset 0 0 21px #af9cff38,
-    0 0 14px #09051a;
+    inset 0 0 21px #9cd9ff38,
+    0 0 14px #05121a;
   border-radius: 7%;
   transform: rotateY(39deg) scale(calc(0.57 + var(--card-index) * 0.11));
   opacity: calc(0.32 + var(--card-index) * 0.17);
@@ -138,8 +138,8 @@ section.inference-room.processing-view.flow-lab {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(140deg, #cbc7ff20, transparent 28%);
-  box-shadow: inset 0 1px 2px #e0d4ff66;
+  background: linear-gradient(140deg, #c7eaff20, transparent 28%);
+  box-shadow: inset 0 1px 2px #d4efff66;
   border-radius: inherit;
 }
 .flow-labels {
@@ -196,7 +196,7 @@ section.inference-room.processing-view.flow-lab {
   border-radius: inherit;
   display: block;
   transform-origin: left;
-  background: linear-gradient(90deg, #cd9aff, #a478ff 72%, #c9a3ff);
+  background: linear-gradient(90deg, #9ad9ff, #78ccff 72%, #a3dcff);
 }
 @media (prefers-reduced-motion: no-preference) {
   .flow-lab .completion-track[aria-valuenow="100"] i {
@@ -243,10 +243,10 @@ section.inference-room.processing-view.flow-lab {
   font-weight: 600;
 }
 .flow-lab .flow-steps .running i {
-  border: 2px solid #c29aff;
+  border: 2px solid #9ad9ff;
   box-shadow:
     inset 0 0 0 0.24em #0c0b14,
-    0 0 8px #ae6cff44;
+    0 0 8px #6cc7ff44;
 }
 .flow-lab .process-progress .request-details[hidden] {
   display: none;
@@ -430,12 +430,12 @@ section.inference-room.processing-view.flow-lab {
     background:
       radial-gradient(ellipse 13% 9% at 88% 45%, #6b78ffc4, transparent),
       radial-gradient(ellipse 7% 45% at 88% 48%, #4349dc88, transparent),
-      radial-gradient(ellipse 60% 19% at 57% 33%, #7858d829, transparent),
+      radial-gradient(ellipse 60% 19% at 57% 33%, #58a7d829, transparent),
       linear-gradient(transparent 28%, #5d5dd324 34%, transparent);
   }
   .flow-lab .input-stack > div:after {
     background:
-      linear-gradient(140deg, #a29cff23, transparent 30%),
+      linear-gradient(140deg, #9cd9ff23, transparent 30%),
       repeating-linear-gradient(180deg, #dcdfff99 0 1px, transparent 1px 8%) right 5% center / 3.8% 92%
         no-repeat;
   }

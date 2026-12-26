@@ -8,7 +8,7 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from inference import (process_echocardiogram, warm_predictor, MODEL_PATH, DEVICE, NUM_FRAMES,
+from inference import (process_echocardiogram, warm_predictor, MODEL_PATH, DEVICE, SEGMENT_DEVICE, NUM_FRAMES,
                        IMG_SIZE, load_media_frames, frame_to_base64_jpeg)
 
 BASE = Path(__file__).resolve().parent
@@ -48,6 +48,7 @@ def health():
         "model_file": MODEL_PATH.name,
         "model_exists": MODEL_PATH.exists(),
         "device": str(DEVICE),
+        "segmentation_device": str(SEGMENT_DEVICE),
         "architecture": "3D Spatiotemporal Convolutional Neural Network (R3D-18)",
         "input_tensor": "[1, 3, 32, 112, 112]",
         "dataset_origin": "Stanford Medicine EchoNet-Dynamic (10,030 cases)",
@@ -96,7 +97,7 @@ def staged(file: UploadFile):
 def preview(path: Path):
     metadata = {}
     try:
-        frames, count, _ = load_media_frames(str(path), metadata)
+        frames, count, _ = load_media_frames(str(path), metadata, reuse_preview=True)
     except Exception as exc:
         raise HTTPException(422, "Cannot decode this study. Export a readable MP4 or AVI and retry.") from exc
     still = path.suffix.lower() in IMAGES

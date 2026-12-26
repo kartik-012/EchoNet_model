@@ -8,7 +8,7 @@
     radial-gradient(ellipse at 67% 42%, #2b154645, transparent 68%),
     radial-gradient(ellipse at 11% 46%, #2813478f, transparent 50%), #0d0919;
   font:
-    400 clamp(12px, min(0.99vw, 1.66vh), 21px) / 1.2 "Outfit Variable",
+    400 clamp(12px, min(0.99vw, 1.66vh), 21px) / 1.2 "Manrope Variable", "Outfit Variable",
     sans-serif;
   color: #faf7ff;
   padding: 0 0.55vw;

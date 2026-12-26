@@ -1,4 +1,5 @@
 import os
+import hashlib
 import logging
 import cv2
 import time
@@ -19,6 +20,13 @@ FILELIST_PATH = BASE_DIR.parent / "videos" / "EchoNet-Dynamic" / "FileList.csv"
 NUM_FRAMES = 32
 IMG_SIZE = 112
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+SEGMENT_DEVICE = DEVICE
+if DEVICE.type == "cuda":
+    # Keep full float32 arithmetic for the overlays. On 4 GB cards reserve
+    # VRAM for the large U-Net and keep the original CPU EF/Grad-CAM path.
+    torch.backends.cudnn.allow_tf32 = False
+    if torch.cuda.get_device_properties(0).total_memory <= 4 * 1024**3:
+        DEVICE = torch.device("cpu")
 
 # ============================================================
 # ARCHITECTURE DEFINITION
@@ -176,7 +184,84 @@ def draw_lv_endocardial_contour(frame_bgr, phase="ED"):
 # ============================================================
 # UNIVERSAL INGESTION
 # ============================================================
-def load_media_frames(media_path: str, metadata=None):
+class PreviewFrames:
+    """Single-use, in-memory handoff from preview to prediction."""
+
+    def __init__(self, ttl=180):
+        self.ttl = ttl
+        self.lock = threading.Lock()
+        self.entry = self.timer = None
+
+    def store(self, key, decoded):
+        with self.lock:
+            if self.timer:
+                self.timer.cancel()
+            self.entry = (key, time.monotonic() + self.ttl, decoded)
+            self.timer = threading.Timer(self.ttl, self.expire)
+            self.timer.daemon = True
+            self.timer.start()
+
+    def expire(self):
+        with self.lock:
+            if self.entry and time.monotonic() >= self.entry[1]:
+                self.entry = self.timer = None
+
+    def take(self, key):
+        with self.lock:
+            if not self.entry or self.entry[0] != key:
+                return None
+            _, deadline, decoded = self.entry
+            self.timer.cancel()
+            self.entry = self.timer = None
+            return decoded if time.monotonic() < deadline else None
+
+
+_preview_frames = PreviewFrames()
+
+
+def load_media_frames(media_path: str, metadata=None, *, reuse_preview=False):
+    if not reuse_preview or os.getenv("ECHONET_PUBLIC"):
+        return _decode_media(media_path, metadata)
+    # Uploads use different temporary paths. Match every byte and the decoder
+    # suffix, never the filename, JPEG thumbnails or a previous prediction.
+    with open(media_path, "rb") as stream:
+        key = (Path(media_path).suffix.lower(), hashlib.file_digest(stream, "sha256").digest())
+    if metadata is None:
+        cached = _preview_frames.take(key)
+        if cached is not None:
+            return cached
+    decoded = _decode_media(media_path, metadata)
+    if metadata is not None and decoded[1] >= NUM_FRAMES:
+        _preview_frames.store(key, decoded)
+    return decoded
+
+
+def _sample_long_video(cap, total, metadata):
+    """Decode in order, but convert to BGR and resize only model frames."""
+    targets = np.linspace(0, total - 1, NUM_FRAMES, dtype=int)
+    sampled = []
+    # Never seek by timestamp. Decoding intervening frames preserves video
+    # references and the exact frame order used by the full reader.
+    for index in range(total):
+        if not cap.grab():
+            return None
+        if index != targets[len(sampled)]:
+            continue
+        ok, frame = cap.retrieve()
+        if not ok or frame is None:
+            return None
+        if not sampled:
+            height, width = frame.shape[:2]
+            fps = cap.get(cv2.CAP_PROP_FPS)
+        sampled.append(cv2.resize(frame, (IMG_SIZE, IMG_SIZE)))
+    if cap.grab() or len(sampled) != NUM_FRAMES:
+        return None
+    if metadata is not None:
+        metadata.update(width=width, height=height, fps=fps if np.isfinite(fps) and fps > 0 else None)
+    return sampled, total, "Apical 4-Chamber (A4C) Cineloop"
+
+
+def _decode_media(media_path: str, metadata=None):
     path_obj = Path(media_path)
     ext = path_obj.suffix.lower()
 
@@ -199,6 +284,20 @@ def load_media_frames(media_path: str, metadata=None):
     cap = cv2.VideoCapture(media_path)
     if not cap.isOpened():
         raise RuntimeError(f"Could not open media file: {media_path}")
+
+    # Short clips need the full sequence for the browser's transcoded preview.
+    # Container counts are hints only. Reopen and count normally on mismatch.
+    reported = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+    if not public and np.isfinite(reported) and 900 < reported <= 2**31 - 1:
+        try:
+            result = _sample_long_video(cap, int(reported), metadata)
+            if result is not None:
+                return result
+        except cv2.error:
+            pass
+        finally:
+            cap.release()
+        cap = cv2.VideoCapture(media_path)
 
     all_frames = []
     try:
@@ -267,8 +366,8 @@ _inference_lock = threading.Lock()
 
 
 def warm_predictor():
-    """Prepare the CUDA kernels once, without generating or persisting a report."""
-    if DEVICE.type != "cuda" or not MODEL_PATH.exists():
+    """Warm the predictor and GPU segmentation kernels without saving a report."""
+    if os.getenv("ECHONET_LOW_MEMORY") or not MODEL_PATH.exists():
         return
     with _inference_lock:
         _, gradcam = get_model()
@@ -277,6 +376,9 @@ def warm_predictor():
         gradcam.predict_with_cam(frames.permute(3, 0, 1, 2).unsqueeze(0))
         _embedding_holder.clear()
         get_ground_truth_map()
+        if SEGMENT_DEVICE.type == "cuda":
+            from lv_mask import segment
+            segment([np.zeros((IMG_SIZE, IMG_SIZE, 3), dtype=np.uint8)] * 2, SEGMENT_DEVICE)
 
 
 def process_echocardiogram(media_path: str, original_filename: str = "", *, dataset=False):
@@ -289,7 +391,7 @@ def _analyze(media_path, original_filename, dataset):
     _, gradcam = get_model()
     gt_map = get_ground_truth_map()
 
-    sampled_bgr, raw_frame_count, media_type = load_media_frames(media_path)
+    sampled_bgr, raw_frame_count, media_type = load_media_frames(media_path, reuse_preview=True)
 
     rgb_frames = [cv2.cvtColor(f, cv2.COLOR_BGR2RGB) for f in sampled_bgr]
     arr = np.array(rgb_frames, dtype=np.float32) / 255.0
@@ -350,7 +452,7 @@ def _analyze(media_path, original_filename, dataset):
     if not os.getenv("ECHONET_LOW_MEMORY") and (MODEL_PATH.parent / "nnunet_checkpoint_best.pth").is_file():
         try:
             from lv_mask import segment
-            lv_contours = segment(sampled_bgr, DEVICE)
+            lv_contours = segment(sampled_bgr, SEGMENT_DEVICE)
         except Exception:
             logging.getLogger(__name__).exception("LV contour overlay unavailable")
     cam_mid = cam[cam.shape[0] // 2]

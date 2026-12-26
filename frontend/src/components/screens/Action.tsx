@@ -3,11 +3,11 @@ import { motion, useSpring } from "motion/react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 
 
-export function Action({ run, kind = "", children, disabled, immediate = false }: React.PropsWithChildren<{
+export function Action({ run, kind = "", children, disabled, immediate = true }: React.PropsWithChildren<{
   run: () => void; kind?: string; disabled?: boolean; immediate?: boolean;
 }>) {
   const reduced = useReducedMotion();
-  const spring = { stiffness: 320, damping: 24 };
+  const spring = { stiffness: 480, damping: 34 };
   const x = useSpring(0, spring), y = useSpring(0, spring);
   const rotateX = useSpring(0, spring), rotateY = useSpring(0, spring);
   const clear = () => { x.set(0); y.set(0); rotateX.set(0); rotateY.set(0); };
@@ -41,7 +41,7 @@ export function Action({ run, kind = "", children, disabled, immediate = false }
           ripple.style.background = `radial-gradient(circle at ${cx}px ${cy}px, #ffffff85, transparent 65%)`;
           ripple.animate(
             [{ opacity: 0.92, scale: "0.62" }, { opacity: 0, scale: "1.55" }],
-            { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+            { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
           );
         }
       }

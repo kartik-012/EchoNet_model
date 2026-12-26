@@ -35,7 +35,9 @@ The API listens on the loopback interface. Vite proxies `/api` to it. An existin
 
 - [API health](http://127.0.0.1:8000/api/health) reports the selected device and checkpoint availability.
 - [Interactive API documentation](http://127.0.0.1:8000/docs) lists the routes.
-- CPU inference is supported. For NVIDIA acceleration, install a compatible CUDA build of the specified torch and torchvision versions in `backend/.venv` using [PyTorch's installer](https://pytorch.org/get-started/locally/). Check the health endpoint for `cuda`.
+- CPU inference is supported. For NVIDIA acceleration, install a compatible CUDA build of the specified torch and torchvision versions in `backend/.venv` using [PyTorch's installer](https://pytorch.org/get-started/locally/). The health endpoint lists the EF device under `device` and the preferred contour device under `segmentation_device`. On cards with up to 4 GB of VRAM, EF and Grad-CAM stay on the CPU while the GPU runs the full-resolution contour model in float32. If GPU memory runs out, the contour calculation retries on the CPU.
+
+The local API keeps the most recent eligible preview's 32 decoded frames in memory for up to three minutes. A matching prediction consumes those frames once. The file contents and extension must match exactly. Other requests decode normally. Each prediction runs the models again.
 
 ## Try a study
 

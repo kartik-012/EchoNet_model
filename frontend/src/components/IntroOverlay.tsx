@@ -86,7 +86,7 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
       if (live && model) {
         animations.push(
           model.animate([{ transform: model.style.transform }, { transform: "none" }], {
-            duration: 960,
+            duration: 510,
             easing: "cubic-bezier(.42,0,.16,1)",
             fill: "both",
           }),
@@ -94,7 +94,7 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
       } else if (model) {
         model.style.removeProperty("transform");
       }
-      animations.push(overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: live ? 360 : 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }));
+      animations.push(overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: live ? 220 : 160, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }));
       groups.forEach((selector, i) =>
         document.querySelectorAll(selector).forEach((el) => {
           animations.push(
@@ -103,7 +103,7 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
                 { opacity: 0, translate: i ? "0 12px" : "0 0" },
                 { opacity: 1, translate: "0 0" },
               ],
-              { duration: live ? 520 : 320, delay: live ? 200 + i * 55 : i * 35, easing: "cubic-bezier(.22,.78,.22,1)", fill: "both" },
+              { duration: live ? 310 : 215, delay: live ? 65 + i * 30 : i * 18, easing: "cubic-bezier(.22,.78,.22,1)", fill: "both" },
             ),
           );
         }),
@@ -122,7 +122,7 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
       if (opening) overlay.dataset.opening = "";
       overlay.dataset.live = "";
       opening?.addEventListener("transitionend", releaseOpening, { once: true });
-      const duration = ready.dataset.ready === "fallback" ? 750 : 2050;
+      const duration = ready.dataset.ready === "fallback" ? 390 : 980;
       const track = overlay.querySelector("b");
       if (track && !reduced)
         animations.push(
@@ -145,7 +145,7 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
     const timeout = window.setTimeout(() => {
       if (reduced) complete();
       else { observer.disconnect(); exit(); }
-    }, reduced ? 650 : 4400);
+    }, reduced ? 400 : 2300);
     start();
     return () => {
       done = true;

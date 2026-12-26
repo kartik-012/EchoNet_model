@@ -6,7 +6,7 @@
   --lilac: #c4a7ff;
   --mint: #63ebc0;
   --pane: linear-gradient(135deg, #1a1c2be8, #0c0e17ed);
-  font-family: Geist, Inter, Arial, sans-serif;
+  font-family: "Manrope Variable", Geist, Inter, Arial, sans-serif;
   color: #f7f8ff;
   background: radial-gradient(ellipse at 60% 45%, #17162d55, transparent 70%), #07080d;
 }

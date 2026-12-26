@@ -23,7 +23,7 @@ body:has(.intro-veil) .workflow-stage {
   background: #05050b;
 }
 body .intro-veil .intro-caption {
-  animation: intro-title 0.75s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  animation: intro-title 0.48s cubic-bezier(0.2, 0.7, 0.25, 1) both;
 }
 body .intro-veil .intro-caption .intro-track {
   height: 3px;
@@ -36,17 +36,17 @@ body .intro-veil:not([data-live]) .intro-track:after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, #bb96ff, #f9edff, transparent);
+  background: linear-gradient(90deg, transparent, #96d7ff, #edf8ff, transparent);
   animation: intro-trace 1.2s linear infinite;
 }
 body .intro-veil .intro-caption strong em {
   font-style: normal;
-  background: linear-gradient(115deg, #e7d4ff, #aa76ff);
+  background: linear-gradient(115deg, #d4efff, #76cbff);
   color: transparent;
   background-clip: text;
 }
 body .intro-veil .intro-caption strong {
-  text-shadow: 0 0 45px #a878ff26;
+  text-shadow: 0 0 45px #78ccff26;
 }
 @keyframes intro-title {
   from {
@@ -95,10 +95,10 @@ body:has(.intro-veil) .echo-start:before {
 }
 body:has(.intro-veil[data-exit]) .echo-start:before {
   opacity: 0;
-  transition: opacity 0.5s;
+  transition: opacity 0.24s;
 }
 body:has(.intro-veil[data-exit]) .pulse-field {
-  transition: opacity 0.65s ease;
+  transition: opacity 0.28s ease;
 }
 body .intro-veil .intro-caption strong {
   font-size: min(8.1em, 8vw, 13vh);
@@ -127,15 +127,15 @@ body:has(.intro-veil:not([data-exit])) :is(.echo-header,.ec-copy,.ec-actions,.ec
 
 body .intro-veil .intro-caption {
   top: 64%;
-  font-family: "Outfit Variable", system-ui, sans-serif;
+  font-family: "Manrope Variable", "Outfit Variable", system-ui, sans-serif;
 }
 body .intro-veil .intro-caption strong,
 body .intro-veil .intro-caption p,
 body .intro-veil button {
-  font-family: "Outfit Variable", system-ui, sans-serif;
+  font-family: "Manrope Variable", "Outfit Variable", system-ui, sans-serif;
 }
 body .intro-veil button:focus-visible {
-  outline: 2px solid #cdb6ff;
+  outline: 2px solid #b6e3ff;
   outline-offset: 3px;
   box-shadow: none;
 }

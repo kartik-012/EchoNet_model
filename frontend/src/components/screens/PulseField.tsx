@@ -20,7 +20,7 @@ void main(){
  float r=2.*b-1.;
  float size=1.+z*1.2;
  float v,alpha;
- vec3 color=vec3(.6,.35,1.);
+ vec3 color=vec3(.19,.67,1.);
  if(intro>.5){
   x=id/9000.;
   if(id>15000.){
@@ -36,7 +36,7 @@ void main(){
   if(abs(v-.37)>.02&&z<=.83){size=2.+z;alpha*=1.27;}
   if(id>9000.&&id<15001.){
     x=.46-.5*pow(a,2.); v=.344+r*(.3+.25*a)*c;
-    color=vec3(.69,.32,1.);
+    color=vec3(.26,.82,1.);
     x+=.025*sin(t*.82+z*12.)*a;
     v+=.035*sin(t+z*9.)*a;
     alpha=(1.-a)*(.12+pow(z,6.));
@@ -90,7 +90,7 @@ export function PulseField({ intro, paused }: { intro: boolean; paused: boolean 
   }, []);
   function initialize() {
     const canvas = ref.current!,
-      gl = canvas.getContext("webgl2", { alpha: true, depth: false });
+      gl = canvas.getContext("webgl2", { alpha: true, depth: false, antialias: false });
     if (!gl) return;
     const program = gl.createProgram()!;
     for (const [type, source] of [
@@ -129,7 +129,7 @@ export function PulseField({ intro, paused }: { intro: boolean; paused: boolean 
         last = -100,
         dirty = true;
       const resize = new ResizeObserver(() => {
-        const dpr = Math.min(devicePixelRatio, 1.6);
+        const dpr = Math.min(devicePixelRatio, 1.1);
         canvas.width = canvas.clientWidth * dpr;
         canvas.height = canvas.clientHeight * dpr;
         gl.viewport(0, 0, canvas.width, canvas.height);

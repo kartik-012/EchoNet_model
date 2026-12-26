@@ -8,10 +8,10 @@
   --ease-hover: cubic-bezier(0.22, 0.8, 0.28, 1);
   --ease-press: cubic-bezier(0.2, 0.9, 0.3, 1);
 
-  --dur-press: 110ms;
-  --dur-hover: 200ms;
-  --dur-ui: 260ms;
-  --dur-screen: 560ms;
+  --dur-press: 85ms;
+  --dur-hover: 150ms;
+  --dur-ui: 190ms;
+  --dur-screen: 330ms;
 }
 
 @media (prefers-reduced-motion: no-preference) {

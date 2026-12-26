@@ -105,7 +105,7 @@ export function useScreenSlide(screen: ScreenId, reduced: boolean) {
     active.clear();
     if (!positions.size || !target) {
       align(reduced || previous === screen ? undefined : {
-        duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards",
+        duration: 330, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards",
       });
       setHeartInSlide(false);
       return;
@@ -119,10 +119,10 @@ export function useScreenSlide(screen: ScreenId, reduced: boolean) {
     }
     const distance = positions.get(target)!;
     const interrupted = positions.size > 2 || Math.abs(distance) < .999;
-    const duration = (interrupted ? 440 : 580) * Math.min(1, Math.sqrt(Math.abs(distance)));
+    const duration = (interrupted ? 240 : 330) * Math.min(1, Math.sqrt(Math.abs(distance)));
     const options: KeyframeAnimationOptions = {
       duration, fill: "both",
-      easing: interrupted ? "cubic-bezier(0.22, 0.78, 0.25, 1)" : "cubic-bezier(0.32, 0.04, 0.16, 1)",
+      easing: interrupted ? "cubic-bezier(0.22, 0.78, 0.25, 1)" : "cubic-bezier(0.22, 0.68, 0.2, 1)",
     };
     align(options);
     const frame = (x: number) => {

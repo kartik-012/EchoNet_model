@@ -317,12 +317,13 @@ function prepareHeart(scene: THREE.Group) {
   const material = mesh.material.clone();
   material.vertexColors = true;
   material.metalness = 0;
+  material.metalnessMap = null; // Nonmetallic tissue needs no metallic texture sample.
   // Preserve the tissue texture and soften pinpoint highlights.
   material.roughnessMap = null;
-  material.roughness = 0.413;
-  material.normalScale.setScalar(1.03);
-  material.color.setRGB(0.86, 0.32, 0.38);
-  material.map!.anisotropy = 8;
+  material.roughness = 0.49;
+  material.normalScale.setScalar(0.83);
+  material.color.setRGB(0.92, 0.305, 0.31);
+  material.map!.anisotropy = 4;
   const sweep = { value: 2 };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.sweep = sweep;
@@ -349,8 +350,8 @@ function prepareHeart(scene: THREE.Group) {
       vec3 R=reflect(-eye,normal);
       float strip=pow(max(0.,dot(normalize(R),normalize(vec3(.86,.54,.43)))),10.);
       float cool=pow(max(0.,dot(normalize(R),normalize(vec3(-.94,.18,.2)))),9.);
-      outgoingLight+=f*mix(vec3(.47,.17,.91),vec3(1.,.34,.28),smoothstep(-.4,.47,normal.x));
-      outgoingLight+=vec3(1.,.62,.58)*strip*.25+vec3(.45,.35,1.)*cool*.26;
+      outgoingLight+=f*mix(vec3(.10,.46,.78),vec3(1.,.34,.28),smoothstep(-.4,.47,normal.x));
+      outgoingLight+=vec3(1.,.62,.58)*strip*.18+vec3(.22,.66,1.)*cool*.20;
       outgoingLight*=mix(vec3(1.06,.68,.83),vec3(1.),smoothstep(-.48,.29,tissuePos.y));
       outgoingLight=mix(vec3(.012,.0002,.002)+vec3(.022,.001,.003)*vColor.r, outgoingLight*vec3(1.,.96,.97),wallLight);
       #include <opaque_fragment>
@@ -488,7 +489,7 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
 
   useFrame(({ camera, pointer, clock }, dt) => {
     const model = heart.current!;
-    if (!model.visible) return;
+    if (offscreen || !model.visible) return;
     const now = performance.now();
     if (!settings.pins) locked.current = false;
     const fixed = settings.pins && locked.current;
@@ -499,13 +500,13 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
     else if (assembly.current === null) assembly.current = now;
     const t = now - (assembly.current ?? now);
     plane.constant = !introActive && settings.cut ? 0.85 - settings.cut * 0.016 : 2;
-    sweep.value = introActive && !reduced ? -1.1 + 2.3 * THREE.MathUtils.smootherstep(t, 0, 1930) : 2;
+    sweep.value = introActive && !reduced ? -1.1 + 2.3 * THREE.MathUtils.smootherstep(t, 0, 910) : 2;
     tissuePlane.constant = plane.constant;
     const weights = model.morphTargetInfluences!;
     weights[0] = reduced
       ? 0
-      : THREE.MathUtils.smoothstep(phase, 0.12, 0.31) * (1 - THREE.MathUtils.smoothstep(phase, 0.37, 0.79));
-    weights[1] = reduced ? 0 : Math.exp(-(((phase - 0.1) / 0.065) ** 2));
+      : THREE.MathUtils.smoothstep(phase, 0.10, 0.34) * (1 - THREE.MathUtils.smoothstep(phase, 0.35, 0.83));
+    weights[1] = reduced ? 0 : Math.exp(-(((phase - 0.1) / 0.074) ** 2));
     weights[0] *= 1 - 0.68 * severity;
     contraction.current = weights[0];
     if (cavity.current)
@@ -534,7 +535,7 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
       model.position.y = reduced ? 0 : Math.sin(clock.elapsedTime * 0.95) * 0.018 + 0.022 * weights[0];
     if (introActive || reduced || reset.current || settings.pins || settings.cut) {
       reset.current = false;
-      model.rotation.y = -0.33 - (introActive && !reduced ? .56 * (1 - THREE.MathUtils.smootherstep(t, 0, 2750)) : 0);
+      model.rotation.y = -0.33 - (introActive && !reduced ? .56 * (1 - THREE.MathUtils.smootherstep(t, 0, 1410)) : 0);
       turn.current = 0;
       speed.current = 0;
     } else {

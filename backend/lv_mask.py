@@ -66,12 +66,12 @@ def contour(probability):
 
 
 @torch.inference_mode()
-def segment(frames, device):
+def _segment(frames, device):
     params = weights(device)
     gray = np.stack([cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) for frame in frames])
     scans = torch.as_tensor(gray, device=device, dtype=torch.float32)[:, None]
     maps = []
-    with torch.autocast(device.type, enabled=device.type == "cuda"):
+    with torch.autocast(device.type, enabled=False):
         for batch in scans.split(2):
             x = F.interpolate(batch, size=(640, 768), mode="bicubic", align_corners=False)
             std, mean = torch.std_mean(x, dim=(2, 3), keepdim=True)
@@ -80,3 +80,14 @@ def segment(frames, device):
             maps.append(small.softmax(1)[:, 1])
     probabilities = torch.cat(maps).cpu().numpy()
     return [contour(p) if frame.std() > 0 else None for p, frame in zip(probabilities, gray)]
+
+
+def segment(frames, device):
+    try:
+        return _segment(frames, device)
+    except torch.cuda.OutOfMemoryError:
+        if device.type != "cuda":
+            raise
+    # Leave the exception scope so the failed batch can be released first.
+    torch.cuda.empty_cache()
+    return _segment(frames, torch.device("cpu"))
