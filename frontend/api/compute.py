@@ -36,7 +36,6 @@ def prepare():
     import cv2
     from hosted_r3d import HostedR3D
     from hosted_prefix import build_prefix, compile_prefix
-    from hosted_lv import network
     cv2.setNumThreads(1)
     with ThreadPoolExecutor(2) as pool:
         data = b"".join(pool.map(part, range(2)))
@@ -50,20 +49,21 @@ def prepare():
                 a = a.transpose(2, 3, 4, 1, 0).copy()
             weights[name] = a if a.flags.writeable else a.copy()
     del data
-    network()
+    lv = compile_prefix(runtime / "model" / "hosted_lv.onnx")
     engine = HostedR3D(runtime / "ef.pt", {})
     engine.prefix = compile_prefix(build_prefix(weights.__getitem__))
     engine.weights = {k:v for k,v in weights.items() if k.startswith(("backbone.layer4.", "backbone.fc."))}
-    model = engine
+    model = (engine, lv)
 
 
 def compute(raw):
     import numpy as np
     from hosted_lv import segment
     rgb = np.frombuffer(raw, np.uint8).reshape(32,112,112,3)
-    score, cam = model._forward(rgb.astype(np.float32) / 255.0)
-    return dict(score=score, cam=cam.tolist(), embedding=model.embeddings.pop("embedding").tolist(),
-                contours=segment(np.ascontiguousarray(rgb[..., ::-1])))
+    engine, lv = model
+    score, cam = engine._forward(rgb.astype(np.float32) / 255.0)
+    return dict(score=score, cam=cam.tolist(), embedding=engine.embeddings.pop("embedding").tolist(),
+                contours=segment(np.ascontiguousarray(rgb[..., ::-1]), lv))
 
 
 class handler(BaseHTTPRequestHandler):
@@ -104,4 +104,3 @@ class handler(BaseHTTPRequestHandler):
                                     "line":exc.__traceback__.tb_next.tb_lineno if exc.__traceback__.tb_next else 0})
         result["ms"] = round((time.monotonic()-start)*1000)
         self.reply(200, result)
-

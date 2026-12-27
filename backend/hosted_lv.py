@@ -13,17 +13,21 @@ def network():
     return cv2.dnn.readNetFromONNX(str(model))
 
 
-def segment(frames):
+def segment(frames, compiled=None):
     # The caller holds _inference_lock: never share DNN input between studies.
-    net = network()
+    net = network() if compiled is None else None
     results = []
     for frame in frames:
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         if gray.max() == gray.min():
             results.append(None)
             continue
-        net.setInput(cv2.dnn.blobFromImage(gray, scalefactor=1/255.0))
-        logits = net.forward()[0, 0]
+        blob = cv2.dnn.blobFromImage(gray, scalefactor=1/255.0)
+        if compiled is None:
+            net.setInput(blob)
+            logits = net.forward()[0, 0]
+        else:
+            logits = compiled([blob])[0][0, 0]
         # Zero is the 0.5 probability boundary for binary logits.
         field = cv2.resize(logits, (224,224), interpolation=cv2.INTER_LINEAR)
         results.append(contour(field >= 0))
