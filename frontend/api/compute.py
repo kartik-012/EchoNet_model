@@ -48,7 +48,7 @@ def prepare():
             a = np.frombuffer(z.read(entry), dtype="<f4").reshape(shape)
             if a.ndim == 5:
                 a = a.transpose(2, 3, 4, 1, 0).copy()
-            weights[name] = a
+            weights[name] = a if a.flags.writeable else a.copy()
     del data
     network()
     engine = HostedR3D(runtime / "ef.pt", {})
@@ -104,3 +104,4 @@ class handler(BaseHTTPRequestHandler):
                                     "line":exc.__traceback__.tb_next.tb_lineno if exc.__traceback__.tb_next else 0})
         result["ms"] = round((time.monotonic()-start)*1000)
         self.reply(200, result)
+
