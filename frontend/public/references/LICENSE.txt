@@ -1,0 +1,17 @@
+CAMUS research reference clips
+S. Leclerc, E. Smistad, J. Pedrosa, A. Ostvik, et al.
+"Deep Learning for Segmentation using an Open Large-Scale Dataset in 2D Echocardiography"
+IEEE Transactions on Medical Imaging, vol. 38, no. 9, pp. 2198-2210, Sept. 2019.
+https://doi.org/10.1109/TMI.2019.2900516
+https://www.creatis.insa-lyon.fr/Challenge/camus/
+
+CAMUS 0082, 0134 and 0326 are apical four-chamber half sequences.
+The original grayscale frames were resized to 112 x 112 and encoded as MJPEG.
+Each preview samples 32 frames uniformly. Reference EF values are from the
+corresponding Info_4CH.cfg files. Model predictions are separate estimates.
+
+The source data and these adapted clips and previews are licensed under
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+For non-commercial scientific research only. Retain the citation and
+license when sharing. No endorsement by the authors is implied.

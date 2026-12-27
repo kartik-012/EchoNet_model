@@ -257,17 +257,16 @@ function Reference({ item, onPick }: { item: (typeof cases)[number]; onPick: () 
   const [url, set] = useState("");
   const [missing, setMissing] = useState(false);
   useEffect(() => {
-    if (publicDemo) return;
     referencePreview(item.file)
       .then((v) => set(v.frames[0]))
       .catch(() => setMissing(true));
   }, [item]);
   return (
-    <button title={item.file + " · Reference LVEF"} onClick={onPick} disabled={publicDemo || missing}>
+    <button title={item.file + " · Reference LVEF"} onClick={onPick} disabled={!publicDemo && missing}>
       {url ? <img alt="" src={url} /> : <Film />}
       <span>
         {item.file.slice(0, 9)}
-        <em>{publicDemo || missing ? "Local dataset only" : "A4C · 32 frames"}</em>
+        <em>{publicDemo ? "CAMUS · 32 frames" : missing ? "Local dataset only" : "A4C · 32 frames"}</em>
       </span>
       <strong style={{color:efBand(+item.ef).color}} title={efBand(+item.ef).label}>EF {item.ef}%</strong>
       <span>
@@ -324,7 +323,7 @@ const Measures = memo(function Measures({ s, data }: { s: Result; data?: Pixels 
           </div>
           <div className="cc-ef-status">
             <strong>{band.label}</strong>
-            <span>{band.range}</span>
+            <span>{publicDemo && s.actualEf != null ? "Reference " + s.actualEf + "%" : band.range}</span>
             <small><Box /> {s.sourceMode === "demo_preset" ? "Demo" : "R3D-18"}</small>
           </div>
         </div>

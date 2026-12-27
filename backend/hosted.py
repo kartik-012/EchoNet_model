@@ -1,4 +1,4 @@
-"""Public demo entry point. Only the built UI and upload endpoints are public."""
+"""Public demo entry point. Only approved CAMUS cases can be opened without an upload."""
 import asyncio
 import os
 from pathlib import Path
@@ -7,12 +7,12 @@ os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", "16777216")
 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "protocol_whitelist;file|format_whitelist;avi,mov,matroska"
 os.environ["ECHONET_PUBLIC"] = "1"
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import MAX_BYTES, health, lifespan, predict, preview_upload
+from app import MAX_BYTES, health, lifespan, predict, preview_upload, preview, process_echocardiogram
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 slots = asyncio.Semaphore(2)
@@ -21,7 +21,7 @@ slots = asyncio.Semaphore(2)
 @app.middleware("http")
 async def guard(request: Request, call_next):
     if request.method == "POST":
-        length = request.headers.get("content-length", "")
+        length = request.headers.get("content-length", "0" if request.url.path == "/api/predict_sample" else "")
         if not length.isdigit() or int(length) > MAX_BYTES + 65536:
             return JSONResponse({"detail": "Choose a file up to 50 MB."}, status_code=413)
         if slots.locked():
@@ -53,9 +53,37 @@ app.post("/api/preview")(preview_upload)
 app.post("/api/predict")(predict)
 
 
+# Only these noncommercial CAMUS derivatives are included in the public image.
+# The local Stanford dataset and arbitrary filesystem paths are never served.
+REFERENCES = {"CAMUS0082.avi": 54, "CAMUS0134.avi": 44, "CAMUS0326.avi": 28}
+
+
+def reference_path(filename: str):
+    if filename not in REFERENCES:
+        raise HTTPException(404, "Unknown reference study.")
+    return Path(__file__).resolve().parent / "references" / filename
+
+
 @app.get("/api/samples")
 def samples():
-    return {"samples": []}
+    return {"samples": list(REFERENCES)}
+
+
+@app.get("/api/preview")
+def reference_preview(filename: str):
+    return preview(reference_path(filename))
+
+
+@app.post("/api/predict_sample")
+def reference_prediction(filename: str):
+    path = reference_path(filename)
+    result = process_echocardiogram(str(path), original_filename=filename)
+    # Attach the published EF only after inference. Never look up uploads by name.
+    ef = REFERENCES[filename]
+    result.update(filename=filename, actual_ef=ef,
+                  absolute_error=round(abs(result["predicted_ef"] - ef), 2),
+                  reference_source="CAMUS 4CH half sequence, Leclerc et al. (2019)")
+    return result
 
 
 public = Path(__file__).resolve().parent.parent / "frontend" / "dist"

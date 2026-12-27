@@ -13,3 +13,8 @@
 !lv_geometry.py
 !hosted_lv.py
 !model/hosted_lv.onnx
+!references/
+!references/CAMUS0082.avi
+!references/CAMUS0134.avi
+!references/CAMUS0326.avi
+!references/LICENSE.txt

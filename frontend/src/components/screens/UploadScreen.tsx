@@ -16,17 +16,26 @@ interface UploadScreenProps {
   onProceedToProcessing: (id: ClinicalPresetId, name: string, file: File | null, sample: string | null, frames:string[], fps?:number | null) => void;
 }
 
-// FileList.csv labels, rounded to the original reference precision.
-export const cases = [
+// Public labels come from CAMUS Info_4CH.cfg. Local labels come from FileList.csv.
+export const cases = publicDemo ? ([
+  { id:"normal", name:"Normal function", ef:"54.0", file:"CAMUS0082.avi", color:"#70edbb" },
+  { id:"borderline", name:"Mildly reduced", ef:"44.0", file:"CAMUS0134.avi", color:"#ffce79" },
+  { id:"reduced", name:"Severely reduced", ef:"28.0", file:"CAMUS0326.avi", color:"#ff93ae" },
+] as const) : [
   { id:"normal", name:"Normal function", ef:"58.0", file:"0X58FDB3BA0B623121.avi", color:"#70edbb" },
   { id:"borderline", name:"Mildly reduced", ef:"44.2", file:"0X54DB8759A3F32BB7.avi", color:"#ffce79" },
   { id:"reduced", name:"Severely reduced", ef:"28.4", file:"0X75AF130134AADF00.avi", color:"#ff93ae" },
 ] as const;
 const formats = ".mp4,.avi,.mov,.mkv,.webm";
 const bytes = (n:number) => n >= 1048576 ? (n/1048576).toFixed(2)+" MB" : (n/1024).toFixed(1)+" KB";
-const unavailable = "Preview unavailable. Check the local server and dataset, then retry.";
+const unavailable = publicDemo ? "Preview unavailable. Please retry." : "Preview unavailable. Check the local server and dataset, then retry.";
 
 async function samplePreview(name:string, signal:AbortSignal):Promise<Preview> {
+  if (publicDemo && cases.some(item => item.file === name)) {
+    // Static previews use the same 32 samples as Render and work during cold starts.
+    const preview = await fetch("/references/" + name + ".json", {signal}).catch(() => null);
+    if (preview?.ok && preview.headers.get("content-type")?.includes("json")) return preview.json();
+  }
   const res = await fetch(apiOrigin + "/api/preview?filename="+encodeURIComponent(name), {signal});
   if (!res.ok) throw new Error(unavailable);
   return res.json();
@@ -38,7 +47,7 @@ const references = new Map<string, Promise<Preview>>();
 export function referencePreview(name: string) {
   const existing = references.get(name);
   if (existing) return existing;
-  const request = samplePreview(name, AbortSignal.timeout(30000)).catch(error => {
+  const request = samplePreview(name, AbortSignal.timeout(publicDemo ? 120000 : 30000)).catch(error => {
     references.delete(name);
     throw error;
   });
@@ -47,7 +56,6 @@ export function referencePreview(name: string) {
 }
 
 export function warmReferenceStudies() {
-  if (publicDemo) return;
   for (const item of cases) void referencePreview(item.file).catch(() => {});
 }
 
@@ -162,8 +170,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
 
   useEffect(() => {
     const controller = new AbortController();
-    if (publicDemo) return;
-    fetchBackendSamples().then(items => {if (!controller.signal.aborted) setSamples(items);});
+    if (!publicDemo) fetchBackendSamples().then(items => {if (!controller.signal.aborted) setSamples(items);});
     cases.forEach(({file}) => {
       referencePreview(file).then(result => {
         if (!controller.signal.aborted) setPreviews(prev => ({...prev,[file]:result}));
@@ -415,14 +422,14 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
       </div>
       <div className="study-cases" data-no-swipe="true" role="group" aria-label="Reference cases">
         <h2>Reference cases</h2>
-        {publicDemo && <small>Reference videos require the local dataset. Upload a de-identified video here.</small>}
-        {cases.map(item => <motion.button type="button" key={item.id} disabled={publicDemo || failed.includes(item.file)} onPointerEnter={()=>setHoverCase(item.file)} onPointerLeave={()=>setHoverCase("")}
+        {publicDemo && <small>CAMUS · A4C half cycles · <a href="/references/LICENSE.txt" target="_blank" rel="noreferrer" style={{color:"inherit"}}>Leclerc et al. · CC BY-NC-SA 4.0</a></small>}
+        {cases.map(item => <motion.button type="button" key={item.id} disabled={!publicDemo && failed.includes(item.file)} onPointerEnter={()=>setHoverCase(item.file)} onPointerLeave={()=>setHoverCase("")}
           title={item.name+" · Reference LVEF "+item.ef+"%"} aria-pressed={source===item.file} onClick={() => select(item.file)}
           whileTap={reduced ? undefined : {scale:0.975}} transition={{type:"spring",stiffness:320,damping:24}}
           >
           {previews[item.file] ? <CaseLoop frames={previews[item.file].frames} active={!reduced && visible && hoverCase===item.file}/> : <Film />}
           <i style={{background:efBand(+item.ef).color}}/>
-          <span>{staged&&item.id==="normal"?"Normal":item.name}{failed.includes(item.file) ? <small>Local video unavailable</small> : staged&&<small>{{normal:"Preserved LV systolic function",borderline:"Mild LV systolic dysfunction",reduced:"Severely reduced LV function"}[item.id]}</small>}</span>
+          <span>{staged&&item.id==="normal"?"Normal":item.name}{failed.includes(item.file) ? <small>{publicDemo ? "Retry preview" : "Local video unavailable"}</small> : staged&&<small>{{normal:"Preserved LV systolic function",borderline:"Mild LV systolic dysfunction",reduced:"Severely reduced LV function"}[item.id]}</small>}</span>
           <b className="ref-value" style={{color:efBand(+item.ef).color}}>{item.ef}%</b><ChevronRight className="case-arrow"/>
           {source===item.file&&<motion.div className="selection-mark" layoutId="study-selection"/>}
           <em/>
@@ -488,7 +495,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
       </div>
       <footer>
         <small>Research use only.</small>
-        <span><Info/>{!source?(publicDemo?"Public demo. Upload only de-identified studies. Reference videos are local only.":"Upload a study or select a reference case."):preset?"Reference LVEF is shown separately from the model estimate.":ready?"Confirm A4C view and depth before inference.":"Review the input checks."}</span>
+        <span><Info/>{!source?(publicDemo?"Try a reference case or upload a de-identified video.":"Upload a study or select a reference case."):preset?"Reference LVEF is shown separately from the model estimate.":ready?"Confirm A4C view and depth before inference.":"Review the input checks."}</span>
         <button type="button" className="ec-action study-run" disabled={!ready || leaving || !canRun} onClick={runInference}>
           {leaving?"Starting inference":"Run AI inference"} <kbd>Enter</kbd> <ArrowRight/>
         </button>

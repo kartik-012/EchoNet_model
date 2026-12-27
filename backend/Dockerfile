@@ -12,6 +12,7 @@ COPY model/hosted_lv.onnx ./model/
 COPY hosted_lv.py lv_geometry.py app.py hosted.py inference.py lv_mask.py ./
 RUN python -c "import hosted_lv, numpy as np; hosted_lv.segment([np.eye(112, dtype=np.uint8)[:,:,None].repeat(3,2)])"
 RUN useradd --create-home --uid 10001 --user-group echonet && mkdir uploads && chown echonet:echonet uploads
+COPY references/ ./references/
 ENV HOME=/home/echonet USER=echonet
 USER echonet
 EXPOSE 10000
