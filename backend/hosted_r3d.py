@@ -41,6 +41,11 @@ class HostedR3D:
         self.weights = {p.stem: np.load(p, mmap_mode="r") for p in folder.glob("*.npy")}
         self.embeddings = embeddings
         self.reference_dir = folder / "public_clips"
+        self.prefix = None
+        graph = folder / "prefix.xml"
+        if graph.is_file():
+            from hosted_prefix import compile_prefix
+            self.prefix = compile_prefix(graph)
 
     def reference_key(self, video):
         # Only populated by the image build, never from a user's upload.
@@ -71,9 +76,16 @@ class HostedR3D:
             return y
 
         activations = []
-        x = conv(video, "backbone.stem", (1,2,2))
-        np.maximum(x, 0, out=x)
-        for stage in range(1, 5):
+        if self.prefix is None:
+            x = conv(video, "backbone.stem", (1,2,2))
+            np.maximum(x, 0, out=x)
+            first_stage = 1
+        else:
+            clip = video.transpose(3, 0, 1, 2)[None]
+            output = self.prefix([clip])[0]
+            x = output[0].transpose(1, 2, 3, 0).copy()
+            first_stage = 4
+        for stage in range(first_stage, 5):
             for block in range(2):
                 prefix = f"backbone.layer{stage}.{block}."
                 down = stage > 1 and block == 0

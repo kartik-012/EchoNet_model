@@ -19,6 +19,14 @@ import cv2
 # small segmentation pass while BLAS is already doing the video convolutions.
 cv2.setNumThreads(1)
 
+PREFIX_PATH = Path(__file__).parent / "model/final_ef_model.arrays/prefix.xml"
+
+# Compile once at startup, before accepting uploads. This avoids competing
+# with the video decoder for memory during the first request.
+if os.getenv("ECHONET_LOW_MEMORY") and PREFIX_PATH.is_file():
+    from inference import get_model
+    get_model()
+
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 slots = asyncio.Semaphore(2)
 
@@ -49,7 +57,8 @@ if os.getenv("FRONTEND_ORIGIN"):
 def hosted_health():
     info = health()
     if os.getenv("ECHONET_LOW_MEMORY"):
-        info.update(segmentation_device="cpu", segmentation_model="LVNet-112", runtime="r3d-float32-tiled",
+        info.update(segmentation_device="cpu", segmentation_model="LVNet-112",
+                    runtime="r3d-float32-compiled" if PREFIX_PATH.is_file() else "r3d-float32-tiled",
                     features_active=["R3D-18 LVEF", "32-frame preview", "32-frame LV segmentation", "LV-masked Grad-CAM"])
     return info
 

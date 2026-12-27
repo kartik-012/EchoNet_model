@@ -10,6 +10,7 @@
 !model/faiss_reference.index
 !model/reference_metadata.json
 !hosted_r3d.py
+!hosted_prefix.py
 !lv_geometry.py
 !hosted_lv.py
 !model/hosted_lv.onnx
