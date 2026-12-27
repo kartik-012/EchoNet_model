@@ -495,7 +495,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
       </div>
       <footer>
         <small>Research use only.</small>
-        <span><Info/>{!source?(publicDemo?"Try a reference case or upload a de-identified video.":"Upload a study or select a reference case."):preset?"Reference LVEF is shown separately from the model estimate.":ready?"Confirm A4C view and depth before inference.":"Review the input checks."}</span>
+        <span><Info/>{!source?(publicDemo?"Use de-identified videos only. AI runs during preview on Render and Vercel.":"Upload a study or select a reference case."):preset?"Reference LVEF is shown separately from the model estimate.":ready?"Confirm A4C view and depth before inference.":"Review the input checks."}</span>
         <button type="button" className="ec-action study-run" disabled={!ready || leaving || !canRun} onClick={runInference}>
           {leaving?"Starting inference":"Run AI inference"} <kbd>Enter</kbd> <ArrowRight/>
         </button>

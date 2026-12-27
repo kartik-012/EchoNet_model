@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import tempfile
 from contextlib import contextmanager, asynccontextmanager
@@ -94,7 +95,7 @@ def staged(file: UploadFile):
         yield target
 
 
-def preview(path: Path):
+def preview(path: Path, *, uploaded=False):
     metadata = {}
     try:
         frames, count, _ = load_media_frames(str(path), metadata, reuse_preview=True)
@@ -103,6 +104,9 @@ def preview(path: Path):
     still = path.suffix.lower() in IMAGES
     # Repeated samples and expanded stills are not independent source frames.
     valid = not still and count >= NUM_FRAMES
+    if valid and uploaded and os.getenv("ECHONET_PUBLIC_WORKER") == "1":
+        from public_worker import prepare_upload
+        prepare_upload(frames)
     images = frames if valid else frames[:1]
     if not still and 1 < count < NUM_FRAMES:
         # Undo the decoder's repeated sampling for short clips.
@@ -124,7 +128,7 @@ def preview_sample(filename: str):
 @app.post("/api/preview")
 def preview_upload(file: UploadFile = File(...)):
     with staged(file) as path:
-        return preview(path)
+        return preview(path, uploaded=True)
 
 
 @app.post("/api/predict")

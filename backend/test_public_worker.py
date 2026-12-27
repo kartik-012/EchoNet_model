@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from public_worker import try_compute
+from public_worker import try_compute, prepare_upload
 
 
 class WorkerTests(unittest.TestCase):
@@ -24,7 +24,9 @@ class WorkerTests(unittest.TestCase):
     def test_lossless_rgb_and_fallback(self, fetch):
         holder = {}
         fetch.return_value = io.BytesIO(json.dumps(self.result).encode())
-        score, cam, contours = try_compute(self.video, self.model, holder)
+        prepare_upload(self.frames[..., ::-1])
+        score, cam, contours, _ = try_compute(self.video, self.model, holder)
+        fetch.assert_called_once()
         self.assertEqual(zlib.decompress(fetch.call_args.args[0].data), self.frames.tobytes())
         self.assertEqual((score, cam.shape, len(contours)), (.54, (4,7,7), 32))
         self.assertEqual(holder.pop("embedding").shape, (1,512))

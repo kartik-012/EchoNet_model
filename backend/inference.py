@@ -414,7 +414,8 @@ def _analyze(media_path, original_filename, dataset):
     if worker_result is None:
         raw_pred, cam = gradcam.predict_with_cam(tensor)
     else:
-        raw_pred, cam, _ = worker_result
+        raw_pred, cam, _, overlap = worker_result
+        start_time -= overlap
     base_ai_ef = float(raw_pred * 100.0)
 
     # Check for ground-truth in Stanford held-out dataset
