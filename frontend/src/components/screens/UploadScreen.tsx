@@ -1,3 +1,4 @@
+import { startStudy } from "../../lib/directStudy";
 import { apiOrigin, publicDemo } from "../../lib/api";
 import { efBand } from "../../lib/lvef";
 import React, { useLayoutEffect, useEffect, useRef, useState } from "react";
@@ -133,7 +134,7 @@ function CaseLoop({frames, active}:{frames:string[];active:boolean}) {
 
 export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScreenProps) {
   const input = useRef<HTMLInputElement>(null);
-  const pending = useRef<XMLHttpRequest | null>(null);
+  const pending = useRef<{abort(): void} | null>(null);
   const [source,setSource] = useState<File|string|null>(null);
   const [browse,setBrowse]=useState(false);
   const [samples,setSamples] = useState<string[]>([]);
@@ -225,19 +226,29 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
     if (!next.size || next.size > 50*1024*1024) {
       setError(next.size ? "Trim the study to 50 MB or less." : "Empty file. Choose a readable study.");return;
     }
-    const request = new XMLHttpRequest();
-    pending.current = request;
-    request.open("POST",apiOrigin + "/api/preview");
-    request.responseType="json";
-    request.upload.onprogress = e => {if (e.lengthComputable) setProgress(Math.round(e.loaded/e.total*100));};
-    request.onerror = () => setError("Server unreachable. Check the connection and retry.");
-    request.onload = () => {
-      if (request.status!==200 || !request.response?.frames?.length) {
-        setError(request.response?.detail || unavailable);return;
-      }
-      setUploaded(request.response);
+    const serverPreview = () => {
+      const request = new XMLHttpRequest();
+      pending.current = request;
+      request.open("POST",apiOrigin + "/api/preview");
+      request.responseType="json";
+      request.upload.onprogress = e => {if (e.lengthComputable) setProgress(Math.round(e.loaded/e.total*100));};
+      request.onerror = () => setError("Server unreachable. Check the connection and retry.");
+      request.onload = () => {
+        if (request.status!==200 || !request.response?.frames?.length) {
+          setError(request.response?.detail || unavailable);return;
+        }
+        setUploaded(request.response);
+      };
+      const body=new FormData();body.append("file",next);setProgress(0);request.send(body);
     };
-    const body=new FormData();body.append("file",next);setProgress(0);request.send(body);
+    if (publicDemo && location.hostname === "echonet-kartik-012.vercel.app" &&
+        next.size <= 4 * 1024 * 1024 && /\.(mp4|mov|avi|webm|mkv)$/i.test(next.name)) {
+      setProgress(0);
+      pending.current = startStudy(next, preview => {
+        setProgress(100);
+        setUploaded(preview);
+      }, serverPreview);
+    } else serverPreview();
   };
 
   useEffect(()=>{

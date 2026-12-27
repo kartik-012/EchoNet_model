@@ -1,3 +1,4 @@
+import { pendingStudy } from "./directStudy";
 import { reportedMae } from "./benchmark";
 export const apiOrigin = (import.meta.env.VITE_API_ORIGIN || "").replace(/\/$/, "");
 export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "1" || apiOrigin === "https://echonet-api-kartik-012.onrender.com";
@@ -447,6 +448,11 @@ export async function runClinicalInference(
 ): Promise<StudyResult> {
   const { file = null, backendSampleName = null, presetId = "normal" } = options;
 
+  if (file) {
+    const prepared = await pendingStudy(file);
+    options.signal?.throwIfAborted();
+    if (prepared) return mapBackendResponseToStudyResult(prepared);
+  }
   if (file || backendSampleName) {
     const form = new FormData();
     if (file) form.append("file", file);
