@@ -221,14 +221,105 @@
   }
   & .cc-ef {
     grid-template-rows: var(--row) 1fr 17%;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-color: color-mix(in srgb, var(--ef-color, #46e5ad) 34%, #4f7b99) !important;
+    box-shadow:
+      0 14px 36px -14px rgba(0, 0, 0, 0.8),
+      0 0 24px -14px color-mix(in srgb, var(--ef-color, #46e5ad) 36%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    animation: efCardGlow 4.4s ease-in-out infinite;
+    perspective: 900px;
   }
-  & .cc-ef > div:nth-child(2) {
+  & .cc-ef::before {
+    content: "";
+    position: absolute;
+    inset: -45%;
+    z-index: 0;
+    pointer-events: none;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 245deg,
+      color-mix(in srgb, var(--ef-color, #46e5ad) 22%, transparent) 305deg,
+      transparent 360deg
+    );
+    opacity: 0.24;
+    animation: efConicSpin 10s linear infinite;
+  }
+  & .cc-ef::after {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 30% 48%, color-mix(in srgb, var(--ef-color, #46e5ad) 10%, transparent), transparent 58%),
+      linear-gradient(155deg, rgba(16, 30, 48, 0.95), rgba(6, 13, 24, 0.98));
+  }
+  & .cc-ef > * {
+    position: relative;
+    z-index: 1;
+  }
+  & .cc-ef h2 {
+    background: linear-gradient(90deg, rgba(18, 42, 68, 0.8), rgba(10, 22, 38, 0.72));
+    border-bottom: 1px solid color-mix(in srgb, var(--ef-color, #46e5ad) 20%, rgba(255, 255, 255, 0.08));
+  }
+  & .cc-ef .cc-heart-beat {
+    color: #ff6b8b;
+    filter: drop-shadow(0 0 4px rgba(255, 107, 139, 0.45));
+    animation: efHeartBeat 1.25s ease-in-out infinite;
+    transform-origin: center;
+  }
+  & .cc-ef > div:nth-child(2),
+  & .cc-ef-stage {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 0;
     padding: 4% 4% 3%;
-    gap: 4%;
+    gap: 5%;
+    transform-style: preserve-3d;
+    transform: perspective(900px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  & .cc-ef-aura {
+    position: absolute;
+    left: 29%;
+    top: 50%;
+    width: 62%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) translateZ(-12px);
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--ef-color) 24%, transparent) 0%,
+      color-mix(in srgb, var(--ef-color) 8%, transparent) 46%,
+      transparent 72%
+    );
+    filter: blur(18px);
+    pointer-events: none;
+    animation: efAuraPulse 3s ease-in-out infinite;
+  }
+  & .cc-ef-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      circle 140px at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.11),
+      color-mix(in srgb, var(--ef-color) 8%, transparent) 44%,
+      transparent 74%
+    );
+    opacity: 0;
+    transition: opacity 260ms ease;
+    mix-blend-mode: screen;
+  }
+  & .cc-ef-stage[data-hover="true"] .cc-ef-sheen {
+    opacity: 0.9;
   }
   & .cc-ef small {
     margin: 0;
@@ -247,45 +338,146 @@
     position: relative;
     display: grid;
     place-items: center;
+    transform-style: preserve-3d;
+    transform: translateZ(24px);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  & .cc-ef-stage[data-hover="true"] .cc-ring {
+    transform: translateZ(38px) scale(1.025);
+  }
+  & .cc-ring-pulse {
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--ef-color) 42%, transparent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ef-color) 20%, transparent);
+    pointer-events: none;
+    animation: efRingRipple 3s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  & .cc-ring-core {
+    position: absolute;
+    inset: 14.5%;
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 38% 28%, rgba(255, 255, 255, 0.09), transparent 52%),
+      radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--ef-color) 13%, #071423) 0%, rgba(4, 10, 18, 0.96) 76%);
+    border: 1px solid color-mix(in srgb, var(--ef-color) 22%, rgba(255, 255, 255, 0.1));
+    box-shadow:
+      inset 0 6px 16px rgba(0, 0, 0, 0.68),
+      inset 0 -2px 10px color-mix(in srgb, var(--ef-color) 14%, transparent),
+      0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+  & .cc-ring-orbit {
+    position: absolute;
+    inset: -7%;
+    width: 114% !important;
+    height: 114% !important;
+    pointer-events: none;
+    opacity: 0.55;
+    animation: efOrbitSpin 16s linear infinite;
   }
   & .cc-ring svg {
     position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     fill: none;
     stroke-width: 11;
+    overflow: visible;
   }
-  & .cc-ring circle:last-child {
-    filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ef-color) 38%, transparent));
+  & .cc-ring-track {
+    opacity: 0.85;
+  }
+  & .cc-ring-progress {
+    animation: ccSweep 1.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  & .cc-ring-tip {
+    animation: efTipReveal 1.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  & .cc-ring-tip circle:first-child {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: efTipPulse 2.2s ease-in-out infinite;
   }
   & .cc-ef-status {
     display: grid;
     justify-items: start;
-    gap: .32em;
+    gap: 0.32em;
     max-width: 40%;
     color: var(--ef-color);
     line-height: 1.12;
+    transform: translateZ(18px);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  & .cc-ef-stage[data-hover="true"] .cc-ef-status {
+    transform: translateZ(30px);
   }
   & .cc-ef-status strong {
-    font-size: 1.14em;
+    font-size: 1.15em;
     text-wrap: balance;
+    text-shadow: 0 0 10px color-mix(in srgb, var(--ef-color) 28%, transparent);
+    letter-spacing: -0.01em;
   }
-  & .cc-ef-status small {
-    margin-top: .45em;
-    color: #cfe7f5;
+  & .cc-ef-status > span {
+    color: color-mix(in srgb, var(--ef-color) 82%, #e6f4ff);
+    font-variant-numeric: tabular-nums;
+  }
+  & .cc-ef-status small,
+  & .cc-ef-chip {
+    margin-top: 0.45em;
+    color: #e2f2fc;
+    background: linear-gradient(180deg, rgba(38, 76, 112, 0.78), rgba(14, 31, 51, 0.94)) !important;
+    border: 1px solid color-mix(in srgb, var(--ef-color) 32%, #6ea8ca) !important;
+    border-radius: 0.55em !important;
+    box-shadow:
+      0 3px 0 rgba(6, 16, 28, 0.95),
+      0 6px 14px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+  }
+  & .cc-ef-stage[data-hover="true"] .cc-ef-chip {
+    transform: translateY(-1px);
+    box-shadow:
+      0 4px 0 rgba(6, 16, 28, 0.95),
+      0 9px 18px rgba(0, 0, 0, 0.5),
+      0 0 14px -4px color-mix(in srgb, var(--ef-color) 42%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
   }
   & .cc-ef .cc-ring b {
     color: var(--ef-color);
+    text-shadow:
+      0 0 10px color-mix(in srgb, var(--ef-color) 30%, transparent),
+      0 2px 5px rgba(0, 0, 0, 0.72);
+    font-variant-numeric: tabular-nums;
   }
-  & .cc-ring span {
+  & .cc-ring-readout {
+    position: relative;
+    z-index: 3;
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
-    font-size: 1.45em;
+    line-height: 1.05;
+    transform: translateZ(44px);
+    pointer-events: none;
+  }
+  & .cc-ring-readout em {
+    display: block;
+    margin-top: 0.14em;
+    font-style: normal;
+    font-size: 1.02em;
+    letter-spacing: 0.14em;
+    color: #dbeeff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
   }
   & .cc-ring b {
     display: block;
-    font-size: min(2.65vw, 4.4vh);
+    font-size: min(2.55vw, 4.2vh);
     letter-spacing: -0.04em;
-    line-height: 1.15;
+    line-height: 1.06;
   }
   & .cc-scale {
     margin: 0 8%;
@@ -295,6 +487,7 @@
     position: relative;
     font-size: 0.8em;
     padding-top: 0.7em;
+    transform: translateZ(14px);
   }
   & .cc-scale:before {
     content: "";
@@ -302,25 +495,35 @@
     width: 100%;
     height: 0.65em;
     top: 0.25em;
-    border-radius: 5px;
-    background: linear-gradient(90deg, var(--ef-scale));
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, transparent 50%, rgba(0, 0, 0, 0.22) 100%),
+      linear-gradient(90deg, var(--ef-scale));
+    box-shadow:
+      0 2px 0 rgba(0, 0, 0, 0.55),
+      0 0 12px -4px color-mix(in srgb, var(--ef-color, #46e5ad) 35%, transparent),
+      inset 0 1px 1px rgba(255, 255, 255, 0.34);
   }
   & .cc-scale span {
     position: absolute;
     transform: translateX(-50%);
     font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   }
   & .cc-scale span:last-child::after {
     content: "%";
   }
   & .cc-scale i {
     position: absolute;
-    top: -0.3em;
+    top: -0.32em;
     border: solid transparent;
-    border-width: 0.8em 0.5em 0;
-    border-top-color: white;
+    border-width: 0.82em 0.52em 0;
+    border-top-color: #ffffff;
     transform: translateX(-50%);
-    z-index: 1;
+    z-index: 2;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 5px color-mix(in srgb, var(--ef-color, #46e5ad) 48%, transparent));
+    animation: efMarkerBounce 2.2s ease-in-out infinite;
+    transition: left 1.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
   & .cc-hemo > div,
   & .cc-quality > div {
@@ -329,52 +532,135 @@
     padding: 0.68em;
     min-height: 0;
   }
-  & .cc-hemo > div {
+  & .cc-hemo > div,
+  & .cc-hemo-grid {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
-  & :is(.cc-hemo, .cc-quality) > div > div,
+  & .cc-quality > div > div,
   & .cc-validation aside div {
     background: linear-gradient(130deg, #ffffff0e, #5abaf111);
     border: 1px solid var(--line);
     border-radius: 0.56em;
     padding: 0.36em 0.73em;
   }
-  & .cc-hemo > div > div {
+  & .cc-hemo-tile {
     display: grid;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     position: relative;
-    gap: 0.1em;
+    gap: 0.18em;
+    overflow: hidden;
+    padding: 0.44em 0.66em 0.34em 0.76em;
+    border-radius: 0.62em;
+    border: 1px solid color-mix(in srgb, var(--tint) 22%, rgba(255, 255, 255, 0.1));
+    background:
+      radial-gradient(ellipse 90% 60% at 15% 0%, color-mix(in srgb, var(--tint) 9%, transparent), transparent 65%),
+      linear-gradient(155deg, rgba(16, 30, 46, 0.88), rgba(6, 13, 24, 0.94));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 6px 16px -8px rgba(0, 0, 0, 0.65);
+    transition: border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
   }
-  & .cc-hemo span,
-  & .cc-hemo b {
-    padding-left: 8%;
-  }
-  & .cc-hemo span:before {
+  & .cc-hemo-tile::before {
     content: "";
     position: absolute;
-    height: 49%;
-    width: 0.29em;
-    left: 5%;
-    top: 10%;
-    border-radius: 5px;
-    background: var(--tint);
+    left: 0.4em;
+    top: 0.46em;
+    height: 44%;
+    width: 0.22em;
+    border-radius: 999px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 95%, #ffffff), var(--tint));
+    box-shadow: 0 0 8px color-mix(in srgb, var(--tint) 42%, transparent);
   }
-  & .cc-hemo b {
-    font-size: 1.53em;
+  & .cc-hemo-tile:hover {
+    border-color: color-mix(in srgb, var(--tint) 52%, rgba(255, 255, 255, 0.22));
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 10px 22px -10px rgba(0, 0, 0, 0.78),
+      0 0 16px -8px color-mix(in srgb, var(--tint) 40%, transparent);
+  }
+  & .cc-hemo-meta {
+    display: flex;
+    flex-direction: column;
+    padding-left: 0.42em;
+    line-height: 1.15;
+    min-width: 0;
+  }
+  & .cc-hemo-label {
+    font-size: 0.78em;
+    letter-spacing: 0.08em;
+    color: #9ec0d8;
+    font-weight: 500;
+  }
+  & .cc-hemo-val {
+    font-size: 1.48em;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: #f2f8fd;
   }
-  & .cc-hemo em {
-    font-size: 0.63em;
+  & .cc-hemo-val em {
+    font-size: 0.58em;
     font-style: normal;
     font-weight: 400;
+    color: #8fb0c7;
+    margin-left: 0.12em;
   }
-  & .cc-hemo svg {
+  & .cc-hemo-scope {
+    position: relative;
     width: 100%;
     height: 100%;
-    min-height: 0;
-    max-height: 1.7em;
+    min-height: 1.55em;
+    max-height: 2.05em;
     align-self: end;
+    overflow: hidden;
+    border-radius: 0.28em;
+    background:
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 25% 100%,
+      linear-gradient(to bottom, transparent 49%, rgba(255, 255, 255, 0.08) 50%, transparent 51%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  }
+  & .cc-hemo-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 200% !important;
+    height: 100% !important;
+    max-height: none !important;
+    display: block;
+    will-change: transform;
+    animation-name: hemoWaveScroll;
+    animation-duration: var(--wave-dur, 3.6s);
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-play-state: running;
+    filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--tint) 36%, transparent));
+  }
+  & .cc-hemo-sweep {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 22%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--tint) 10%, transparent) 78%,
+      color-mix(in srgb, var(--tint) 42%, rgba(255, 255, 255, 0.22)) 100%
+    );
+    will-change: transform, opacity;
+    animation-name: hemoScanSweep;
+    animation-duration: var(--wave-dur, 3.6s);
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-play-state: running;
+    mix-blend-mode: screen;
+  }
+  & .cc-hemo .cc-hemo-icon {
+    color: #82d4ff;
   }
   & .cc-quality > div > div {
     display: flex;
@@ -984,9 +1270,6 @@
     color: #c3e9ff;
   }
   @media (prefers-reduced-motion: no-preference) {
-    & .cc-ring circle:last-child {
-      animation: ccSweep 1.3s cubic-bezier(0.17, 0.78, 0.24, 1);
-    }
     & .cc-matrix > section {
       animation: ccReveal 0.45s ease-out;
     }
@@ -1145,15 +1428,166 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    & * {
+    & :not(.cc-ef):not(.cc-ef *):not(.cc-hemo):not(.cc-hemo *) {
       animation: none !important;
       transition: none !important;
     }
+    & .cc-ef::before {
+      animation: efConicSpin 10s linear infinite !important;
+    }
+    & .cc-hemo-track {
+      animation: hemoWaveScroll var(--wave-dur, 3.6s) linear infinite !important;
+    }
+    & .cc-hemo-sweep {
+      animation: hemoScanSweep var(--wave-dur, 3.6s) linear infinite !important;
+    }
+    & .cc-ef {
+      animation: efCardGlow 4.4s ease-in-out infinite !important;
+    }
+    & .cc-ef .cc-heart-beat {
+      animation: efHeartBeat 1.25s ease-in-out infinite !important;
+    }
+    & .cc-ef-aura {
+      animation: efAuraPulse 3s ease-in-out infinite !important;
+    }
+    & .cc-ring-pulse {
+      animation: efRingRipple 3s cubic-bezier(0.16, 1, 0.3, 1) infinite !important;
+    }
+    & .cc-ring-orbit {
+      animation: efOrbitSpin 16s linear infinite !important;
+    }
+    & .cc-ring-progress {
+      animation: ccSweep 1.3s cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+    }
+    & .cc-ring-tip {
+      animation: efTipReveal 1.3s cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+    }
+    & .cc-ring-tip circle:first-child {
+      animation: efTipPulse 2.2s ease-in-out infinite !important;
+    }
+    & .cc-scale i {
+      animation: efMarkerBounce 2.2s ease-in-out infinite !important;
+    }
+  }
+}
+@keyframes hemoWaveScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes hemoScanSweep {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(470%, 0, 0);
+    opacity: 0;
   }
 }
 @keyframes ccSweep {
   from {
     stroke-dashoffset: 100;
+  }
+}
+@keyframes efCardGlow {
+  0%, 100% {
+    box-shadow:
+      0 14px 36px -14px rgba(0, 0, 0, 0.8),
+      0 0 22px -14px color-mix(in srgb, var(--ef-color, #46e5ad) 30%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  50% {
+    box-shadow:
+      0 16px 40px -13px rgba(0, 0, 0, 0.84),
+      0 0 32px -12px color-mix(in srgb, var(--ef-color, #46e5ad) 44%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+}
+@keyframes efConicSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes efOrbitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes efHeartBeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.22);
+  }
+  28% {
+    transform: scale(0.96);
+  }
+  42% {
+    transform: scale(1.14);
+  }
+  58% {
+    transform: scale(1);
+  }
+}
+@keyframes efAuraPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) translateZ(-12px) scale(0.95);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) translateZ(-12px) scale(1.04);
+  }
+}
+@keyframes efRingRipple {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+@keyframes efTipPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.18;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.34;
+  }
+}
+@keyframes efTipReveal {
+  0%, 60% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes efMarkerBounce {
+  0%, 100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-2.5px);
   }
 }
 @keyframes ccReveal {

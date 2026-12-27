@@ -9,6 +9,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 
 import { useHeartAsset } from "./heartAsset";
+import { sampleCardiacCycle } from "./cardiacCycle";
 import * as THREE from "three";
 
 
@@ -325,15 +326,27 @@ function prepareHeart(scene: THREE.Group) {
   material.color.setRGB(0.92, 0.305, 0.31);
   material.map!.anisotropy = 4;
   const sweep = { value: 2 };
+  const pulseUniforms = {
+    beat: { value: 0 },
+    artery: { value: 0 },
+    lub: { value: 0 },
+    dub: { value: 0 },
+  };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.sweep = sweep;
+    shader.uniforms.beat = pulseUniforms.beat;
+    shader.uniforms.artery = pulseUniforms.artery;
+    shader.uniforms.lub = pulseUniforms.lub;
+    shader.uniforms.dub = pulseUniforms.dub;
     shader.vertexShader =
       "varying vec3 tissuePos;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         "#include <project_vertex>\ntissuePos=(modelMatrix*vec4(transformed,1.)).xyz;",
       );
-    shader.fragmentShader = "varying vec3 tissuePos; uniform float sweep;\n" + shader.fragmentShader;
+    shader.fragmentShader =
+      "varying vec3 tissuePos; uniform float sweep, beat, artery, lub, dub;\n" +
+      shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
@@ -341,8 +354,8 @@ function prepareHeart(scene: THREE.Group) {
       if(sweep<1.5){
         // Sweep light over intact tissue so the vessels never float in space.
         float band=exp(-32.*wave*wave);
-        outgoingLight*=mix(vec3(.73,.81,1.08),vec3(1.),smoothstep(-.22,.19,wave));
-        outgoingLight+=vec3(.09,.048,.18)*band;
+        outgoingLight*=mix(vec3(.76,.85,1.06),vec3(1.),smoothstep(-.22,.19,wave));
+        outgoingLight+=vec3(.07,.12,.19)*band;
       }
       vec3 eye=normalize(vViewPosition);
       float wallLight=smoothstep(.4,.96,vColor.r);
@@ -350,8 +363,17 @@ function prepareHeart(scene: THREE.Group) {
       vec3 R=reflect(-eye,normal);
       float strip=pow(max(0.,dot(normalize(R),normalize(vec3(.86,.54,.43)))),10.);
       float cool=pow(max(0.,dot(normalize(R),normalize(vec3(-.94,.18,.2)))),9.);
-      outgoingLight+=f*mix(vec3(.10,.46,.78),vec3(1.,.34,.28),smoothstep(-.4,.47,normal.x));
-      outgoingLight+=vec3(1.,.62,.58)*strip*.18+vec3(.22,.66,1.)*cool*.20;
+      float cardiacFlash=lub+.62*dub;
+      float systolicSheen=1.+.48*max(0.,beat)+.36*cardiacFlash;
+      float rimPulse=1.+.34*cardiacFlash;
+      float lowerMask=1.-smoothstep(-.48,.24,tissuePos.y);
+      float flush=(.55*artery+.45*max(0.,beat))*lowerMask;
+      float upperMask=smoothstep(.20,.65,tissuePos.y);
+      float vesselFlush=artery*upperMask;
+      outgoingLight+=f*rimPulse*mix(vec3(.10,.46,.78),vec3(1.,.34,.28),smoothstep(-.4,.47,normal.x));
+      outgoingLight+=vec3(1.,.62,.58)*strip*.18*systolicSheen+vec3(.22,.66,1.)*cool*.20*(1.+.28*cardiacFlash);
+      // Warm oxygenated subsurface pulse during ejection (kept subtle & anatomical).
+      outgoingLight+=vec3(.10,.018,.014)*flush+vec3(.055,.012,.018)*vesselFlush;
       outgoingLight*=mix(vec3(1.06,.68,.83),vec3(1.),smoothstep(-.48,.29,tissuePos.y));
       outgoingLight=mix(vec3(.012,.0002,.002)+vec3(.022,.001,.003)*vColor.r, outgoingLight*vec3(1.,.96,.97),wallLight);
       #include <opaque_fragment>
@@ -365,6 +387,7 @@ function prepareHeart(scene: THREE.Group) {
     vessels,
     branches,
     sweep,
+    pulseUniforms,
     anchors: [...landmarks, { at: [0.39, 0.12, 0.38] as const }, { at: [0.38, -0.34, 0.4] as const }].map(
       ({ at }) => {
         const pos = geometry.getAttribute("position"),
@@ -386,30 +409,53 @@ function prepareHeart(scene: THREE.Group) {
 }
 
 function addContractions(geometry: THREE.BufferGeometry) {
-  // Two independent poses. Keep the great vessels steady as the lower
-  // muscle shortens and twists around the sloping base-to-apex axis.
+  // Three independent anatomical poses:
+  //   0: Ventricular systole — radial squeeze (LV-biased), mid-wall wring,
+  //      longitudinal shortening toward the AV groove, helical apical twist.
+  //   1: Atrial kick — crisp upper-chamber contraction prior to QRS.
+  //   2: Windkessel arterial pulse — subtle radial distension of the aortic
+  //      arch & pulmonary trunk delayed behind ventricular ejection.
   const rest = geometry.getAttribute("position");
   const ventricle = rest.clone();
   const atrium = rest.clone();
+  const arterial = rest.clone();
   const p = new THREE.Vector3();
   const axis = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < rest.count; i++) {
     p.fromBufferAttribute(rest, i);
+    const x = p.x;
     const y = p.y;
-    const lower = 1 - THREE.MathUtils.smoothstep(y, -0.53, 0.18);
-    const upper = Math.exp(-(((y - 0.13) / 0.24) ** 2));
-    atrium.setXYZ(i, p.x * (1 - 0.055 * upper), y - 0.026 * upper, p.z * (1 - 0.07 * upper));
+    const z = p.z;
+
+    // Lower ventricular free-wall envelope (peaks mid-ventricle, smooth near AV groove)
+    const lower = 1 - THREE.MathUtils.smoothstep(y, -0.58, 0.22);
+    const midWall = Math.exp(-(((y + 0.34) / 0.42) ** 2));
+    // Slight left-ventricular dominance on the anatomical left (+X in viewer space)
+    const lvBias = 1 + 0.24 * THREE.MathUtils.smoothstep(x, -0.15, 0.35);
+
+    // Atrial kick centered near the AV plane / upper posterior-right chambers
+    const upper = Math.exp(-(((y - 0.14) / 0.23) ** 2));
+    atrium.setXYZ(i, x * (1 - 0.088 * upper), y - 0.036 * upper, z * (1 - 0.105 * upper));
+
+    // Windkessel radial expansion of the great vessels (kept anchored at tips)
+    const rootMask =
+      THREE.MathUtils.smoothstep(y, 0.18, 0.48) * (1 - 0.45 * THREE.MathUtils.smoothstep(y, 0.85, 1.05));
+    arterial.setXYZ(i, x * (1 + 0.052 * rootMask), y + 0.012 * rootMask, z * (1 + 0.058 * rootMask));
+
+    // Helical base-to-apex wringing contraction around the sloping long axis
     const centerX = -0.29 * y;
-    p.x -= centerX;
-    p.applyAxisAngle(axis, 0.12 * lower);
+    const local = p.set(x - centerX, y, z);
+    local.applyAxisAngle(axis, (0.145 * lower + 0.045 * midWall) * (1 + 0.15 * Math.max(0, -y)));
+    const radialX = 0.175 * lower * lvBias + 0.035 * midWall;
+    const radialZ = 0.195 * lower + 0.04 * midWall;
     ventricle.setXYZ(
       i,
-      centerX + p.x * (1 - 0.135 * lower),
-      y + (0.16 - y) * 0.095 * lower,
-      p.z * (1 - 0.15 * lower),
+      centerX + local.x * (1 - radialX),
+      y + (0.16 - y) * (0.118 * lower + 0.018 * midWall),
+      local.z * (1 - radialZ),
     );
   }
-  geometry.morphAttributes.position = [ventricle, atrium];
+  geometry.morphAttributes.position = [ventricle, atrium, arterial];
 }
 
 export const ParticleHeart: React.FC<ParticleHeartProps> = ({
@@ -421,7 +467,10 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
   onReady,
 }) => {
   const { scene } = useHeartAsset();
-  const { geometry, material, vessels, branches, anchors, sweep } = useMemo(() => prepareHeart(scene), [scene]);
+  const { geometry, material, vessels, branches, anchors, sweep, pulseUniforms } = useMemo(
+    () => prepareHeart(scene),
+    [scene],
+  );
   const heart = useRef<THREE.Mesh>(null);
   const arteries = useRef<(THREE.Mesh | null)[]>([]);
   const ends = useRef<THREE.Mesh>(null);
@@ -477,6 +526,7 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
   }, [material, tissuePlane, renderer, world, camera, onReady]);
   const turn = useRef(0);
   const speed = useRef(0);
+  const orbitPitch = useRef(0);
   useEffect(() => {
 
     return () => {
@@ -493,63 +543,85 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
     const now = performance.now();
     if (!settings.pins) locked.current = false;
     const fixed = settings.pins && locked.current;
-    const phase = fixed ? phaseRef.current : (phaseRef.current = reduced ? 0 : settings.beat() % 1);
+    const phase = fixed ? phaseRef.current : (phaseRef.current = settings.beat() % 1);
     const severity = (58 - settings.ef) / 30;
     plane.normal.set(introActive ? 1 : 0, 0, introActive ? 0 : -1);
     if (!introActive || !ready.current) assembly.current = null;
     else if (assembly.current === null) assembly.current = now;
     const t = now - (assembly.current ?? now);
     plane.constant = !introActive && settings.cut ? 0.85 - settings.cut * 0.016 : 2;
-    sweep.value = introActive && !reduced ? -1.1 + 2.3 * THREE.MathUtils.smootherstep(t, 0, 910) : 2;
+    sweep.value = introActive ? -1.1 + 2.3 * THREE.MathUtils.smootherstep(t, 0, 1200) : 2;
     tissuePlane.constant = plane.constant;
     const weights = model.morphTargetInfluences!;
-    weights[0] = reduced
-      ? 0
-      : THREE.MathUtils.smoothstep(phase, 0.10, 0.34) * (1 - THREE.MathUtils.smoothstep(phase, 0.35, 0.83));
-    weights[1] = reduced ? 0 : Math.exp(-(((phase - 0.1) / 0.074) ** 2));
-    weights[0] *= 1 - 0.68 * severity;
-    contraction.current = weights[0];
+    const cycle = sampleCardiacCycle(phase);
+    const efScale = Math.max(0.28, 1 - 0.68 * severity);
+    const vWeight = cycle.ventricle * efScale;
+    const aWeight = cycle.atrium;
+    const artWeight = cycle.artery * efScale;
+    const lub = cycle.lub * efScale;
+    const dub = cycle.dub * efScale;
+    weights[0] = vWeight;
+    weights[1] = aWeight;
+    weights[2] = artWeight;
+    contraction.current = Math.max(0, vWeight);
+    pulseUniforms.beat.value = vWeight;
+    pulseUniforms.artery.value = artWeight;
+    pulseUniforms.lub.value = lub;
+    pulseUniforms.dub.value = dub;
     if (cavity.current)
       cavity.current.scale.set(
-        (0.182 + 0.03 * severity) * (1 - 0.26 * weights[0]),
-        0.425 - 0.045 * weights[0],
-        0.19 - 0.04 * weights[0],
+        (0.182 + 0.03 * severity) * (1 - 0.34 * vWeight),
+        0.425 - 0.062 * vWeight,
+        0.19 - 0.056 * vWeight,
       );
     pins.current.forEach((g, i) => {
       if (g) model.getVertexPosition(anchors[i], g.position);
     });
-    // The vessel walls share the same deformation as their attachment points.
+    // The vessel walls & coronary branches share all three deformation targets.
     const lips = ends.current!.morphTargetInfluences!;
-    lips[0] = weights[0];
-    lips[1] = weights[1];
-    arteries.current.forEach((m, index) => {
+    lips[0] = vWeight;
+    lips[1] = aWeight;
+    lips[2] = artWeight;
+    arteries.current.forEach((m) => {
       if (m && m.material instanceof THREE.MeshStandardMaterial) {
-        const wave = phase - .14 - index*.018;
-        m.material.emissiveIntensity = reduced ? 0 : .48*Math.exp(-wave*wave/.012);
+        // Coronary perfusion surges briskly during ejection & early diastole (post-DUB)
+        m.material.emissiveIntensity = 0.05 + 0.38 * artWeight + 0.24 * lub + 0.16 * dub;
       }
       if (m?.morphTargetInfluences) {
-        m.morphTargetInfluences[0] = weights[0];
-        m.morphTargetInfluences[1] = weights[1];
+        m.morphTargetInfluences[0] = vWeight;
+        m.morphTargetInfluences[1] = aWeight;
+        m.morphTargetInfluences[2] = artWeight;
       }
     });
-    model.rotation.z = -0.022 * weights[0] + 0.006 * weights[1];
+    // Crisp ballistic apical impulse ("lub-DUB") layered cleanly over pointer orbit
+    model.rotation.z = -0.044 * vWeight - 0.018 * lub + 0.01 * dub + 0.008 * aWeight;
     const fit = Math.min(1, (1.27 * size.width) / size.height);
-    model.scale.set(fit * (1.1 + 0.045 * severity), fit, fit * (1 + 0.045 * severity));
-    if (!fixed)
-      model.position.y = reduced ? 0 : Math.sin(clock.elapsedTime * 0.95) * 0.018 + 0.022 * weights[0];
-    if (introActive || reduced || reset.current || settings.pins || settings.cut) {
+    const breathScale = 1 + 0.014 * Math.sin(clock.elapsedTime * 1.15);
+    const pulseScale = 1 + 0.018 * lub - 0.012 * Math.max(0, vWeight) + 0.008 * dub;
+    model.scale.set(
+      fit * (1.1 + 0.045 * severity) * breathScale * pulseScale,
+      fit * breathScale * (1 - 0.008 * Math.max(0, vWeight) + 0.01 * lub),
+      fit * (1 + 0.045 * severity) * breathScale * (1 + 0.022 * lub + 0.01 * dub),
+    );
+    if (!fixed) {
+      model.position.y =
+        Math.sin(clock.elapsedTime * 1.05) * 0.016 + 0.036 * vWeight + 0.014 * lub - 0.006 * dub;
+      model.position.z = 0.055 * lub + 0.018 * artWeight - 0.012 * dub;
+    }
+    if (introActive || reset.current || settings.pins || settings.cut) {
       reset.current = false;
-      model.rotation.y = -0.33 - (introActive && !reduced ? .56 * (1 - THREE.MathUtils.smootherstep(t, 0, 1410)) : 0);
+      model.rotation.y = -0.33 - (introActive ? .52 * (1 - THREE.MathUtils.smootherstep(t, 0, 1800)) : 0);
       turn.current = 0;
       speed.current = 0;
     } else {
       speed.current = THREE.MathUtils.damp(speed.current, now > pause.current ? 0.072 : 0, 6, dt);
       turn.current += speed.current * Math.min(dt, 0.1);
     }
-    const look = reduced || introActive || settings.pins || settings.cut || pause.current > now ? 0 : 0.115;
+    const look = introActive || settings.pins || settings.cut || pause.current > now ? 0 : 0.115;
     const damp = THREE.MathUtils.damp;
     if (!introActive) model.rotation.y = damp(model.rotation.y, turn.current - 0.33 + pointer.x * look, 7, dt);
-    model.rotation.x = damp(model.rotation.x, pointer.y * look, 6, dt);
+    orbitPitch.current = damp(orbitPitch.current, pointer.y * look, 6, dt);
+    model.rotation.x = orbitPitch.current + 0.032 * lub - 0.014 * dub;
     const links = settings.leaders?.current;
     if (!offscreen && links && !introActive && size.width > 0) {
       model.updateMatrixWorld();
@@ -659,7 +731,7 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
             )}
           </mesh>
         ))}
-      {(cloud || glass || (introActive && !reduced)) && (
+      {(cloud || glass || introActive) && (
         <Particles
           geometry={geometry}
           settings={settings}

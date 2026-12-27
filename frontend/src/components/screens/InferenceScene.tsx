@@ -3,10 +3,10 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useHeartAsset } from "../3d/heartAsset";
 import * as T from "three";
 import { heartBranches } from "../3d/ParticleHeart";
+import { sampleCardiacCycle } from "../3d/cardiacCycle";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
 
-function Cloud({ reduced }: { reduced: boolean }) {
+function Cloud() {
   const { scene } = useHeartAsset();
   const points = useRef<T.Group>(null);
   const [cloud, setCloud] = React.useState<T.BufferGeometry>();
@@ -46,15 +46,22 @@ function Cloud({ reduced }: { reduced: boolean }) {
     task = window.setTimeout(sample, 0);
     return () => clearTimeout(task);
   }, [shell]);
-  const uniforms = useMemo(() => ({ time: { value: 0 }, resolution: { value: 1 } }), []);
+  const uniforms = useMemo(() => ({ time: { value: 0 }, beat: { value: 0 }, resolution: { value: 1 } }), []);
   useFrame(({ clock, size, gl }) => {
-    const t = reduced ? 0 : clock.elapsedTime;
+    const t = clock.elapsedTime;
+    const cycle = sampleCardiacCycle(t * 1.2);
+    const beat = cycle.ventricle;
     uniforms.time.value = t;
+    uniforms.beat.value = Math.max(0, beat);
     uniforms.resolution.value = (size.height * gl.getPixelRatio()) / 360;
     if (points.current) {
-      points.current.rotation.y = -0.13 + 0.23 * Math.sin(t * 0.85);
-      const beat = reduced ? 0 : Math.pow(0.5 + 0.5 * Math.sin(t * 7.53), 6);
-      points.current.scale.set(1.12 - 0.038 * beat, 1 - 0.016 * beat, 1);
+      points.current.rotation.y = -0.18 + 0.34 * Math.sin(t * 0.95);
+      points.current.rotation.z = -0.04 * beat - 0.015 * cycle.lub;
+      points.current.position.y = 0.03 * Math.sin(t * 1.4) + 0.035 * beat;
+      const sx = 1.12 * (1 - 0.085 * beat + 0.016 * cycle.lub);
+      const sy = 1 - 0.042 * beat + 0.012 * cycle.lub;
+      const sz = 1 - 0.075 * beat + 0.018 * cycle.lub;
+      points.current.scale.set(sx, sy, sz);
     }
   });
   return (
@@ -90,20 +97,24 @@ function Cloud({ reduced }: { reduced: boolean }) {
             transparent
             depthWrite={false}
             vertexShader={`
-    uniform float time,resolution;
+    uniform float time,beat,resolution;
     varying vec4 light;
     void main(){
       float h=fract(sin(dot(position,vec3(33.7,17.1,43.9)))*7812.);
       vec3 p=position;
-      float beat=pow(.5+.5*sin(time*7.53),5.)*(1.-smoothstep(-.58,.2,p.y));
+      float lower=1.-smoothstep(-.58,.22,p.y);
+      p.xz*=1.-.10*beat*lower;
+      p.y+=(.16-p.y)*.075*beat*lower;
       p*=1.003;
       float rim=pow(1.-abs(normalize(normalMatrix*normal).z),2.);
-      float wave=exp(-24.*abs(p.y-.85+mod(time*.84,2.)));
-      float strength=(.12+.65*rim+.94*pow(h,9.)+.15*wave+.07*beat);
-      light=vec4(mix(vec3(.56,.36,1.),vec3(.22,.59,1.),smoothstep(.18,.8,abs(p.x)+.19*sin(time+p.y*4.))),strength);
+      float wave=exp(-16.*abs(p.y+1.05-mod(time*1.35,2.2)));
+      float strength=(.14+.68*rim+.96*pow(h,8.)+.45*wave+.22*beat);
+      vec3 baseCol=mix(vec3(.56,.36,1.),vec3(.22,.68,1.),smoothstep(.15,.78,abs(p.x)+.22*sin(time*1.4+p.y*4.)));
+      vec3 scanCol=mix(baseCol,vec3(.78,.95,1.),wave*.75);
+      light=vec4(scanCol,strength);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      gl_PointSize=resolution*(1.3+h*2.2+rim);
-      if(h<.12){gl_PointSize=10.*resolution;light.a*=.2;}
+      gl_PointSize=resolution*(1.35+h*2.2+rim+.55*wave);
+      if(h<.12){gl_PointSize=10.*resolution;light.a*=.22;}
     }`}
             fragmentShader={`varying vec4 light;
     void main(){gl_FragColor=vec4(light.rgb,light.a*(1.-smoothstep(.05,.5,distance(gl_PointCoord,vec2(.5)))));}`}
@@ -159,41 +170,65 @@ class CloudFallback extends React.Component<React.PropsWithChildren, { failed: b
 }
 // The two moving bundles have identical local coordinates. Draw their 32
 // paths once per tick, then reuse that surface for both sides of the network.
+function cubicBezierPt(
+  t: number,
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  p3: [number, number],
+): [number, number] {
+  const u = 1 - t;
+  const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
+  const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
+  return [x, y];
+}
+
 function Signals({ active }: { active: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion();
   React.useLayoutEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const paths = Array.from({ length: 32 }, (_, i) => {
+    const curves = Array.from({ length: 32 }, (_, i) => {
+      const p0: [number, number] = [1, 12 + i * 2];
+      const p1: [number, number] = [59, 10 + i * 2 + Math.sin(i) * 16];
+      const p2: [number, number] = [96, 66 - i * 2 + Math.sin(i * 8) * 19];
+      const p3: [number, number] = [168, 79 - i * 2.4];
       const path = new Path2D();
-      path.moveTo(1, 12 + i * 2);
-      path.bezierCurveTo(
-        59,
-        10 + i * 2 + Math.sin(i) * 16,
-        96,
-        66 - i * 2 + Math.sin(i * 8) * 19,
-        168,
-        79 - i * 2.4,
-      );
-      return path;
+      path.moveTo(p0[0], p0[1]);
+      path.bezierCurveTo(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]);
+      return { path, p0, p1, p2, p3, speed: 0.42 + (i % 7) * 0.085, offset: (i * 0.173) % 1 };
     });
     let id = 0;
     let last = -Infinity;
     function draw(now: number) {
-      if (active && !reduced) id = requestAnimationFrame(draw);
+      if (active) id = requestAnimationFrame(draw);
       if (now - last < 15) return;
       last = now;
       const c = ctx!;
       c.clearRect(0, 0, 638, 88);
-      paths.forEach((path, i) => {
-        c.strokeStyle = i < 12 ? "#bb77ff" : "#4aa6ff";
-        c.globalAlpha = 0.38 + (i % 5) * 0.12;
-        c.lineWidth = i % 3 ? 0.8 : 1.25;
-        c.lineDashOffset = reduced ? 0 : -(now * 0.075 + i * 0.29 * 75);
+      c.setLineDash([1, 2, 2, 2, 10, 1, 1, 3, 1, 5]);
+      curves.forEach(({ path }, i) => {
+        c.strokeStyle = i < 12 ? "#c484ff" : "#56baff";
+        c.globalAlpha = 0.4 + (i % 5) * 0.11;
+        c.lineWidth = i % 3 ? 0.85 : 1.35;
+        c.lineDashOffset = -(now * 0.11 + i * 0.29 * 75);
         c.stroke(path);
       });
+      // Luminous photon packets streaming left -> right along the active neural fibers
+      c.setLineDash([]);
+      const sec = now * 0.001;
+      for (let i = 0; i < curves.length; i += 2) {
+        const cv = curves[i];
+        const t = (sec * cv.speed + cv.offset) % 1;
+        const [x, y] = cubicBezierPt(t, cv.p0, cv.p1, cv.p2, cv.p3);
+        const fade = Math.sin(t * Math.PI);
+        c.globalAlpha = 0.95 * fade;
+        c.fillStyle = i < 12 ? "#f0dcff" : "#dcf6ff";
+        c.beginPath();
+        c.arc(x, y, i % 4 === 0 ? 2.15 : 1.5, 0, Math.PI * 2);
+        c.fill();
+      }
       c.globalAlpha = 1;
       const tile = Math.round((canvas.width * 170) / 638);
       c.drawImage(canvas, 0, 0, tile, canvas.height, 468, 0, 170, 88);
@@ -204,7 +239,6 @@ function Signals({ active }: { active: boolean }) {
       canvas.width = Math.max(1, Math.ceil(canvas.clientWidth * window.devicePixelRatio));
       canvas.height = Math.max(1, Math.ceil(canvas.clientHeight * window.devicePixelRatio));
       ctx!.scale(canvas.width / 638, canvas.height / 88);
-      ctx!.setLineDash([1, 2, 2, 2, 10, 1, 1, 3, 1, 5]);
       draw(performance.now());
     }
     const observer = new ResizeObserver(resize);
@@ -213,7 +247,7 @@ function Signals({ active }: { active: boolean }) {
       observer.disconnect();
       cancelAnimationFrame(id);
     };
-  }, [active, reduced]);
+  }, [active]);
   return <canvas ref={ref} className="network-signals" />;
 }
 const NetworkGlass = memo(function NetworkGlass() {
@@ -386,13 +420,12 @@ export const InferenceScene = memo(function InferenceScene({
   frames: string[];
   active: boolean;
 }) {
-  const reduced = useReducedMotion();
   return (
     <div
       className="inference-art"
       aria-label="Illustration of model processing"
       onPointerMove={(e) => {
-        if (reduced || e.pointerType !== "mouse") return;
+        if (e.pointerType !== "mouse") return;
         const el = e.currentTarget,
           r = el.getBoundingClientRect();
         el.style.setProperty("--orbit", ((e.clientX - r.left - r.width / 2) / r.width) * 6 + "deg");
@@ -418,10 +451,10 @@ export const InferenceScene = memo(function InferenceScene({
             gl={{ alpha: true, antialias: false }}
             dpr={[1, 1.6]}
             camera={{ position: [0, 0, 4.6], fov: 28 }}
-            frameloop={reduced || !active ? "demand" : "always"}
+            frameloop={!active ? "demand" : "always"}
           >
             <Suspense fallback={null}>
-              <Cloud reduced={reduced} />
+              <Cloud />
             </Suspense>
           </Canvas>
         </CloudFallback>

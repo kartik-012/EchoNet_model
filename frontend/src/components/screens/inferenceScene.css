@@ -154,7 +154,27 @@ section.inference-room.processing-view.flow-lab {
   font-size: 1.15em;
 }
 .flow-labels i {
+  position: relative;
+  overflow: hidden;
+  height: 1px;
   border-top: 1px solid #5e618e77;
+}
+.flow-labels i::after {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px 0;
+  width: 42%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #8ae0ff, #ffffff, transparent);
+  animation: connector-pulse 1.65s linear infinite !important;
+}
+@keyframes connector-pulse {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(340%);
+  }
 }
 .flow-lab .process-progress {
   align-self: start;
@@ -167,6 +187,24 @@ section.inference-room.processing-view.flow-lab {
   font-size: 1.75em;
   line-height: 1.25;
   letter-spacing: -0.012em;
+}
+.flow-lab .process-progress .active-subphase {
+  font-style: normal;
+  font-size: 0.78em;
+  color: #88d6ff;
+  letter-spacing: 0.01em;
+  margin-left: 0.9em;
+  opacity: 0.92;
+  white-space: nowrap;
+  animation: subphase-fade 0.9s ease-in-out infinite alternate !important;
+}
+@keyframes subphase-fade {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .flow-lab .process-progress strong {
   margin-left: auto;
@@ -196,12 +234,16 @@ section.inference-room.processing-view.flow-lab {
   border-radius: inherit;
   display: block;
   transform-origin: left;
-  background: linear-gradient(90deg, #9ad9ff, #78ccff 72%, #a3dcff);
+  background: linear-gradient(90deg, #4da9ff 0%, #9ce2ff 45%, #f0faff 55%, #78ccff 75%, #8d78ff 100%);
+  box-shadow: 0 0 14px #6cc7ff66;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .flow-lab .completion-track[aria-valuenow="100"] i {
-    transition: transform 0.38s cubic-bezier(0.2, 0.75, 0.3, 1);
-  }
+.flow-lab .completion-track[aria-valuenow="100"] i {
+  transition: transform 0.38s cubic-bezier(0.2, 0.75, 0.3, 1);
+}
+.flow-lab .completion-track i.pending {
+  width: 38% !important;
+  opacity: 1 !important;
+  animation: request-sweep 1.25s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate !important;
 }
 .flow-lab .process-progress .flow-steps {
   display: flex;
@@ -251,27 +293,83 @@ section.inference-room.processing-view.flow-lab {
 .flow-lab .process-progress .request-details[hidden] {
   display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .node-group {
-    animation: flow-fire 1.65s ease-in-out infinite;
-  }
-  .flow-lab .running i {
-    animation: flow-fire 1.2s infinite;
-  }
-  .input-stack > div {
-    animation: fan-in 0.85s cubic-bezier(0.2, 0.82, 0.24, 1) backwards;
-    animation-delay: calc(0.04s * var(--card-index));
-  }
-  .output-cloud {
-    animation: cloud-in 0.85s cubic-bezier(0.18, 0.69, 0.22, 1) backwards;
-  }
+.node-group {
+  animation: flow-fire 1.35s ease-in-out infinite !important;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.flow-lab .running i {
+  animation: step-beacon 1.15s ease-in-out infinite !important;
+}
+.input-stack[data-running="true"] > div {
+  animation:
+    fan-in 0.85s cubic-bezier(0.2, 0.82, 0.24, 1) backwards,
+    card-feed 1.8s ease-in-out infinite !important;
+  animation-delay: calc(0.05s * var(--card-index)), calc(0.18s * var(--card-index)) !important;
+}
+.output-cloud {
+  animation:
+    cloud-in 0.85s cubic-bezier(0.18, 0.69, 0.22, 1) backwards,
+    cloud-glow 0.833s ease-in-out infinite !important;
+}
+.scene-floor {
+  animation: floor-pulse 2.2s ease-in-out infinite alternate !important;
 }
 @keyframes flow-fire {
   0%,
   100% {
-    opacity: 0.54;
+    opacity: 0.42;
+    filter: brightness(0.9);
   }
-  36% {
+  32% {
+    opacity: 1;
+    filter: brightness(1.45) drop-shadow(0 0 6px #d5b4ff);
+  }
+}
+@keyframes step-beacon {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 0.24em #0c0b14,
+      0 0 0 0 #6cc7ff66;
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 0.24em #0c0b14,
+      0 0 12px 4px #6cc7ff88;
+  }
+}
+@keyframes card-feed {
+  0%,
+  100% {
+    border-color: #bbdcf088;
+    translate: 0 0;
+  }
+  45% {
+    border-color: #9be8ff;
+    translate: 4px -3px;
+    box-shadow:
+      inset 0 0 26px #9cd9ff66,
+      0 0 22px #4cc8ff44;
+  }
+}
+@keyframes cloud-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 9px #56bfff88) drop-shadow(0 0 22px #3a9cd850);
+  }
+  24% {
+    filter: drop-shadow(0 0 15px #8ce0ffcc) drop-shadow(0 0 36px #785aff77);
+  }
+  46% {
+    filter: drop-shadow(0 0 12px #78c8ffaa) drop-shadow(0 0 28px #5878ff60);
+  }
+}
+@keyframes floor-pulse {
+  from {
+    opacity: 0.72;
+  }
+  to {
     opacity: 1;
   }
 }
@@ -315,6 +413,9 @@ section.inference-room.processing-view.flow-lab {
   .flow-lab .process-progress h2 {
     font-size: 1.4em;
     width: 100%;
+  }
+  .flow-lab .process-progress .active-subphase {
+    display: none;
   }
   .flow-lab .process-progress strong {
     margin-left: 0;

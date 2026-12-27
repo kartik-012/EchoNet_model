@@ -230,9 +230,7 @@ input[type="range"].pacs-slider::-webkit-slider-thumb:hover {
     scroll-behavior: auto;
   }
 
-  *,
-  *::before,
-  *::after {
+  :where(*, *::before, *::after):not(.cc-ef):not(.cc-ef *):not(.cc-hemo):not(.cc-hemo *):not(.intro-veil):not(.intro-veil *):not(.flow-lab):not(.flow-lab *) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

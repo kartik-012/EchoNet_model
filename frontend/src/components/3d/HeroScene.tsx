@@ -9,6 +9,7 @@ import gsap from "gsap";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { landmarks, type Inspection } from "./landmarks";
 import { ParticleHeart } from "./ParticleHeart";
+import { sampleCardiacCycle } from "./cardiacCycle";
 
 interface HeroSceneProps {
   offscreen?: boolean;
@@ -36,10 +37,11 @@ function OrbitLight({settings, reduced}:{settings:Inspection; reduced:boolean}) 
   const arc = useRef<Group>(null);
   useFrame(({clock}) => {
     const phase = reduced ? 0 : settings.beat()%1;
-    const flash = reduced ? 0 : Math.exp(-((phase-.12)**2)/.004)+.58*Math.exp(-((phase-.38)**2)/.003);
-    rim.current!.intensity = 3.4 + 1.5*flash;
+    const cycle = reduced ? null : sampleCardiacCycle(phase);
+    const flash = cycle ? cycle.lub + 0.68 * cycle.dub : 0;
+    rim.current!.intensity = 3.2 + 2.1 * flash;
     arc.current!.rotation.z = reduced ? .4 : clock.elapsedTime*.18;
-    arc.current!.scale.setScalar(1+flash*.019);
+    arc.current!.scale.setScalar(1 + (cycle ? 0.016 * cycle.ventricle + 0.022 * flash : 0));
   });
   return <>
     <directionalLight ref={rim} position={[-3,2,-3]} color="#68d8ff"/>
@@ -97,7 +99,7 @@ export function HeroScene({ introActive, settings=defaults, offscreen }: HeroSce
         pause.current = performance.now() + 1600;
       }}>
       <CanvasErrorBoundary>
-        {!ready && !introActive && <div className="heart-loader" role="status" aria-label="Preparing 3D anatomy"><Poster /></div>}
+        {!ready && <div className="heart-loader" role="status" aria-label="Preparing 3D anatomy"><Poster /></div>}
         <Canvas frameloop={offscreen ? "never" : "always"} onCreated={({gl})=>{
           gl.localClippingEnabled = true;
           requestAnimationFrame(() => window.dispatchEvent(new Event("echo:heart-context")));
@@ -110,7 +112,7 @@ export function HeroScene({ introActive, settings=defaults, offscreen }: HeroSce
           <directionalLight position={[1,-2,3]} intensity={.94} color="#ffb7ac" />
           <directionalLight position={[-4, 1, .65]} intensity={2.75} color="#8edbff" />
           <directionalLight position={[3, 2, -2]} intensity={4.5} color="#fff3ff" />
-          <OrbitLight settings={settings} reduced={reduced}/>
+          <OrbitLight settings={settings} reduced={false}/>
           <Suspense fallback={null}>
             <ParticleHeart offscreen={offscreen} introActive={introActive} pause={pause} reset={reset} settings={settings} onReady={setReady} />
           </Suspense>

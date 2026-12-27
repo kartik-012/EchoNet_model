@@ -199,8 +199,8 @@ export function StudyViewer({ data, status, opening, file, visible }: {
   const index = Math.round(position) % (data?.frames.length || 1);
   const [speed, setSpeed] = useState(1);
   const [loop, setLoop] = useState(true);
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => { setPlaying(!opening && !reduced); }, [opening,reduced]);
+  const [playing, setPlaying] = useState(true);
+  useEffect(() => { setPlaying(!opening); }, [opening]);
   const {full,toggleFull,slot}=useViewerZoom(viewer,reduced);
   useEffect(() => {
     if (!data) {
@@ -365,7 +365,7 @@ export function StudyViewer({ data, status, opening, file, visible }: {
       }}>
       {!data && !hasVideo ? <div className="viewer-status">{status}</div> :
         <div className="cine-screen">
-          {videoUrl && !videoFailed && <video ref={video} muted playsInline loop={loop}
+          {videoUrl && !videoFailed && <video ref={video} autoPlay muted playsInline loop={loop}
             aria-label="Full-rate study video" className="cine-plane cine-video" style={{opacity:hasVideo ? 1 : 0}}
             src={videoUrl} onError={handleMediaError}
             onEnded={() => {

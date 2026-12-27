@@ -7,11 +7,8 @@ body:has(.intro-veil) .ec-model {
 body:has(.intro-veil) .ec-depth {
   transition: none;
 }
-body:has(.intro-veil:not([data-live])) .ec-depth {
-  visibility: hidden;
-}
-body:has(.intro-veil[data-live]:not([data-opening])) .ec-depth {
-  animation: intro-light 0.42s ease-out both;
+body:has(.intro-veil[data-live]) .ec-depth {
+  animation: intro-light 1.1s cubic-bezier(0.16, 1, 0.3, 1) both !important;
 }
 body:has(.intro-veil[data-exit]) .echo-start .pulse-field {
   opacity: 0;
@@ -23,7 +20,10 @@ body:has(.intro-veil) .workflow-stage {
   background: #05050b;
 }
 body .intro-veil .intro-caption {
-  animation: intro-title 0.48s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  animation: intro-title 1.05s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+body .intro-veil .intro-caption p {
+  animation: intro-subtitle 1s 0.32s cubic-bezier(0.16, 1, 0.3, 1) both !important;
 }
 body .intro-veil .intro-caption .intro-track {
   height: 3px;
@@ -31,13 +31,15 @@ body .intro-veil .intro-caption .intro-track {
   overflow: hidden;
   position: relative;
   margin: 4vh auto;
+  border-radius: 999px;
+  background: rgba(150, 215, 255, 0.14);
 }
 body .intro-veil:not([data-live]) .intro-track:after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, transparent, #96d7ff, #edf8ff, transparent);
-  animation: intro-trace 1.2s linear infinite;
+  animation: intro-trace 1.8s ease-in-out infinite !important;
 }
 body .intro-veil .intro-caption strong em {
   font-style: normal;
@@ -46,24 +48,36 @@ body .intro-veil .intro-caption strong em {
   background-clip: text;
 }
 body .intro-veil .intro-caption strong {
-  text-shadow: 0 0 45px #78ccff26;
+  text-shadow: 0 0 38px #78ccff26;
 }
 @keyframes intro-title {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    transform: translate3d(0, 24px, 0) scale(0.965);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes intro-subtitle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 0.92;
+    transform: translate3d(0, 0, 0);
   }
 }
 @keyframes intro-light {
   from {
     opacity: 0;
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
+    transform: scale(1);
   }
 }
 @keyframes intro-trace {
@@ -74,12 +88,11 @@ body .intro-veil .intro-caption strong {
     transform: translateX(100%);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  body .intro-veil .intro-caption,
-  body .intro-veil .intro-track:after,
-  body:has(.intro-veil[data-live]) .ec-depth {
-    animation: none !important;
-  }
+body .intro-veil button {
+  transition: opacity 0.35s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease !important;
+}
+body .intro-veil button:hover {
+  transform: translate3d(0, -1px, 0);
 }
 
 body:has(.intro-veil) .pulse-field {
@@ -111,16 +124,14 @@ body .intro-veil .intro-caption strong {
 
 /* Have the GPU prepare the overview while the startup signal is visible. */
 body:has(.intro-veil) :is(.echo-header,.ec-copy,.ec-actions,.ec-credit,.ec-panels,.heart-dock,.ec-disclaimer) {
-  will-change: opacity, translate;
+  will-change: opacity, transform;
   pointer-events: none;
 }
 body:has(.intro-veil:not([data-exit])) :is(.echo-header,.ec-copy,.ec-actions,.ec-credit,.ec-panels,.heart-dock,.ec-disclaimer) {
   visibility: visible;
   opacity: .001;
 }
-@media(prefers-reduced-motion:no-preference) {
-  .echo-start .pulse-field { transition: opacity .45s ease; }
-}
+.echo-start .pulse-field { transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
 @media(max-width:700px) {
   body .intro-veil button {min-height:44px;font-size:14px}
 }
@@ -152,6 +163,21 @@ body .intro-veil button {
   bottom: max(2.5vh, env(safe-area-inset-bottom));
   font-size: clamp(13px, 1vw, 18px);
 }
+@media (prefers-reduced-motion: reduce) {
+  body .intro-veil .intro-caption {
+    animation: intro-title 1.05s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  }
+  body .intro-veil .intro-caption p {
+    animation: intro-subtitle 1s 0.32s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  }
+  body .intro-veil:not([data-live]) .intro-track:after {
+    animation: intro-trace 1.8s ease-in-out infinite !important;
+  }
+  body:has(.intro-veil[data-live]) .ec-depth {
+    animation: intro-light 1.1s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  }
+}
+
 @media (max-height: 540px) {
   body .intro-veil .intro-caption strong { font-size: 10vh; }
   body .intro-veil .intro-caption p { font-size: 2.6vh; }

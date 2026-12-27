@@ -60,8 +60,8 @@ export function Particles({
   useFrame(() => {
     const now = performance.now();
 
-    u.strength.value = intro ? 1.18 * (1 - T.MathUtils.smoothstep(sweep.value, .64, 1.1)) : settings.mode === "Crystal" ? 0.19 : 1;
-    u.tint.value.set(intro ? "#b369ff" : settings.color);
+    u.strength.value = intro ? 0.92 * (1 - T.MathUtils.smoothstep(sweep.value, .64, 1.1)) : settings.mode === "Crystal" ? 0.19 : 1;
+    u.tint.value.set(intro ? "#8fd8ff" : settings.color);
     u.beat.value = contraction.current;
     u.phase.value = phase.current;
     u.depth.value = intro ? sweep.value : plane.constant;
@@ -108,7 +108,7 @@ export function Particles({
         varying float glow;
         void main(){
           float edge=1.-smoothstep(.2,.5,length(gl_PointCoord-.5));
-          gl_FragColor=vec4(mix(tint,vec3(.84,.74,1.),.08+.42*pow(edge,6.)),edge*glow*strength);
+          gl_FragColor=vec4(mix(tint,vec3(.86,.95,1.),.08+.42*pow(edge,6.)),edge*glow*strength);
         }`}
       />
     </points>

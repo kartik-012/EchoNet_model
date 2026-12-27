@@ -275,9 +275,108 @@ function Reference({ item, onPick }: { item: (typeof cases)[number]; onPick: () 
     </button>
   );
 }
+// Seamless periodic waveforms (period = 100 units, repeated twice at 0..100 and 100..200
+// so translateX(-50%) scrolls continuously with zero seam).
+function buildPeriodicWave(kind: number, steps = 64): { line: string; area: string } {
+  const sample = (u: number): number => {
+    // u in [0, 1) — two cardiac beats per tile period for realistic monitor cadence
+    const p = (u * 2) % 1;
+    if (kind === 0) {
+      // EDV: smooth filling rise + gentle plateau + rapid systolic drop
+      if (p < 0.18) return 0.22 + 0.62 * Math.pow(Math.sin((p / 0.18) * (Math.PI / 2)), 1.6);
+      if (p < 0.48) return 0.84 - 0.12 * ((p - 0.18) / 0.3);
+      if (p < 0.66) return 0.72 - 0.56 * Math.sin(((p - 0.48) / 0.18) * (Math.PI / 2));
+      return 0.16 + 0.06 * ((p - 0.66) / 0.34);
+    }
+    if (kind === 1) {
+      // ESV: clean low-baseline systolic contraction dip & smooth return
+      const b = Math.exp(-Math.pow((p - 0.34) / 0.1, 2));
+      const d = Math.exp(-Math.pow((p - 0.56) / 0.14, 2));
+      return 0.68 - 0.52 * b + 0.14 * d;
+    }
+    if (kind === 2) {
+      // SV: crisp ejection pulse envelope
+      const peak = Math.exp(-Math.pow((p - 0.28) / 0.095, 2));
+      const dicrotic = 0.28 * Math.exp(-Math.pow((p - 0.52) / 0.11, 2));
+      return 0.16 + 0.7 * peak + dicrotic;
+    }
+    // CO: refined continuous arterial/ECG-inspired beat trace
+    const pWave = 0.16 * Math.exp(-Math.pow((p - 0.16) / 0.045, 2));
+    const qDip = -0.16 * Math.exp(-Math.pow((p - 0.29) / 0.02, 2));
+    const rPeak = 0.82 * Math.exp(-Math.pow((p - 0.34) / 0.026, 2));
+    const sDip = -0.22 * Math.exp(-Math.pow((p - 0.39) / 0.022, 2));
+    const tWave = 0.26 * Math.exp(-Math.pow((p - 0.58) / 0.07, 2));
+    return Math.max(0.05, Math.min(0.95, 0.28 + pWave + qDip + rPeak + sDip + tWave));
+  };
+
+  const pts: string[] = [];
+  for (let i = 0; i <= steps * 2; i++) {
+    const x = (i / steps) * 100;
+    const u = (i % steps) / steps;
+    const y = 20 - sample(u) * 16.5;
+    pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+  }
+  const line = pts.join(" ");
+  const area = `0,22 ${line} 200,22`;
+  return { line, area };
+}
+
+const HEMO_WAVES = [0, 1, 2, 3].map((k) => buildPeriodicWave(k));
+
+function useEfCountUp(target: number) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const duration = 1250;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      // Critically smooth ease-out-quint
+      const eased = 1 - Math.pow(1 - t, 5);
+      setShown(target * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+      else setShown(target);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return shown;
+}
+
 const Measures = memo(function Measures({ s, data }: { s: Result; data?: Pixels }) {
   const ef = Number(s.lvef.toFixed(1));
+  const shownEf = useEfCountUp(ef);
   const band = efBand(ef);
+  const efRef = useRef<HTMLDivElement>(null);
+  const tipAngle = (ef / 100) * 360 - 90;
+  const tipRad = (tipAngle * Math.PI) / 180;
+  const tipX = 60 + Math.cos(tipRad) * 53;
+  const tipY = 60 + Math.sin(tipRad) * 53;
+  const gradId = useMemo(() => "efArcGrad-" + s.id.replace(/[^a-zA-Z0-9_-]/g, ""), [s.id]);
+  const glowId = useMemo(() => "efGlow-" + s.id.replace(/[^a-zA-Z0-9_-]/g, ""), [s.id]);
+
+  const onEfMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = efRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+    el.style.setProperty("--rx", `${((px - 0.5) * 14).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((0.5 - py) * 14).toFixed(2)}deg`);
+    el.dataset.hover = "true";
+  };
+  const onEfLeave = () => {
+    const el = efRef.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+    el.style.setProperty("--mx", "50%");
+    el.style.setProperty("--my", "50%");
+    delete el.dataset.hover;
+  };
+
   const entries = [
     ["EDV", s.edv.toFixed(1), "mL", "#97d9ff"],
     ["ESV", s.esv.toFixed(1), "mL", "#4ccfff"],
@@ -299,36 +398,98 @@ const Measures = memo(function Measures({ s, data }: { s: Result; data?: Pixels 
     <aside className="cc-left">
       <ReportCard order={4} className="cc-card cc-ef">
         <h2>
-          <Heart />
+          <Heart className="cc-heart-beat" />
           Cardiac function
         </h2>
-        <div style={{ "--ef-color": band.color } as React.CSSProperties} title={efGuide}>
+        <div
+          ref={efRef}
+          className="cc-ef-stage"
+          style={{ "--ef-color": band.color, "--ef-pct": `${ef}%` } as React.CSSProperties}
+          title={efGuide}
+          onPointerMove={onEfMove}
+          onPointerLeave={onEfLeave}
+        >
+          <span className="cc-ef-aura" aria-hidden="true" />
+          <span className="cc-ef-sheen" aria-hidden="true" />
           <div className="cc-ring" aria-label={"Estimated LVEF " + s.lvef.toFixed(1) + "%"}>
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="60" r="53" stroke="#39546c" strokeDasharray="9.4 1" />
+            <span className="cc-ring-pulse" aria-hidden="true" />
+            <span className="cc-ring-core" aria-hidden="true" />
+            <svg className="cc-ring-orbit" viewBox="0 0 140 140" aria-hidden="true">
               <circle
+                cx="70"
+                cy="70"
+                r="66"
+                stroke={band.color}
+                strokeWidth="1.2"
+                strokeDasharray="18 14 4 14 28 22"
+                strokeLinecap="round"
+                opacity="0.65"
+              />
+              <circle
+                cx="70"
+                cy="70"
+                r="61.5"
+                stroke="#ffffff"
+                strokeWidth="0.6"
+                strokeDasharray="1.5 6"
+                opacity="0.3"
+              />
+            </svg>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={band.color} />
+                  <stop offset="55%" stopColor={band.color} stopOpacity="0.92" />
+                  <stop offset="100%" stopColor={band.color} />
+                </linearGradient>
+                <filter id={glowId} filterUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160">
+                  <feGaussianBlur stdDeviation="2.2" result="soft" />
+                  <feComponentTransfer in="soft" result="dim">
+                    <feFuncA type="linear" slope="0.45" />
+                  </feComponentTransfer>
+                  <feMerge>
+                    <feMergeNode in="dim" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <circle className="cc-ring-track" cx="60" cy="60" r="53" stroke="#2c445a" strokeDasharray="9.4 1" />
+              <circle
+                className="cc-ring-progress"
                 cx="60"
                 cy="60"
                 r="53"
-                stroke={band.color}
+                stroke={`url(#${gradId})`}
+                filter={`url(#${glowId})`}
                 pathLength="100"
                 strokeDasharray="100"
                 strokeDashoffset={100 - ef}
+                strokeLinecap="round"
                 transform="rotate(-90 60 60)"
               />
+              <g className="cc-ring-tip">
+                <circle cx={tipX} cy={tipY} r="7.5" fill={band.color} opacity="0.22" />
+                <circle cx={tipX} cy={tipY} r="3.8" fill="#f4fffb" stroke={band.color} strokeWidth="2" />
+              </g>
             </svg>
-            <span>
-              <b>{s.lvef.toFixed(1)}%</b>LVEF
+            <span className="cc-ring-readout">
+              <b>{shownEf.toFixed(1)}%</b>
+              <em>LVEF</em>
             </span>
           </div>
           <div className="cc-ef-status">
             <strong>{band.label}</strong>
             <span>{publicDemo && s.actualEf != null ? "Reference " + s.actualEf + "%" : band.range}</span>
-            <small><Box /> {s.sourceMode === "demo_preset" ? "Demo" : "R3D-18"}</small>
+            <small className="cc-ef-chip"><Box /> {s.sourceMode === "demo_preset" ? "Demo" : "R3D-18"}</small>
           </div>
         </div>
-        <div className="cc-scale" title={efGuide} role="img" aria-label={efGuide}
-          style={{ "--ef-scale": efScale } as React.CSSProperties}>
+        <div
+          className="cc-scale"
+          title={efGuide}
+          role="img"
+          aria-label={efGuide}
+          style={{ "--ef-scale": efScale, "--ef-color": band.color } as React.CSSProperties}
+        >
           <i style={{ left: ef + "%" }} />
           {[0, ...efBands.map(b => b.to)].map((v) => (
             <span key={v} style={{ left: v + "%" }}>{v}</span>
@@ -337,38 +498,53 @@ const Measures = memo(function Measures({ s, data }: { s: Result; data?: Pixels 
       </ReportCard>
       <ReportCard order={8} className="cc-card cc-hemo">
         <h2 title={"CO assumes " + s.heartRate + " bpm. Sparklines are illustrative."}>
-          <Activity />
+          <Activity className="cc-hemo-icon" />
           Hemodynamics<small>{s.volumeSource === "reference" ? "Ref + derived" : "Illustrative"}</small>
         </h2>
-        <div>
-          {entries.map(([key, val, unit, color], i) => (
-            <div
-              key={key}
-              style={{ "--tint": color } as React.CSSProperties}
-              title={
-                key === "CO" ? "Illustrative output at " + s.heartRate + " bpm" : "Illustrative sparkline"
-              }
-            >
-              <span>{key}</span>
-              <b>
-                {val} <em>{unit}</em>
-              </b>
-              <svg viewBox="0 0 100 18" preserveAspectRatio="none">
-                <polyline
-                  fill="none"
-                  stroke={color}
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                  points={path(
-                    seq(90).map((j) => 1 + 0.53 * Math.sin(j * 0.32 + i) + 0.37 * Math.sin(j * 0.53)),
-                    16,
-                    0,
-                    2,
-                  )}
-                />
-              </svg>
-            </div>
-          ))}
+        <div className="cc-hemo-grid">
+          {entries.map(([key, val, unit, color], i) => {
+            const wave = HEMO_WAVES[i];
+            const gid = `hemoFill-${key}-${i}`;
+            const dur = [3.6, 4.1, 3.8, 3.2][i];
+            return (
+              <div
+                key={key}
+                className="cc-hemo-tile"
+                style={{ "--tint": color, "--wave-dur": `${dur}s` } as React.CSSProperties}
+                title={
+                  key === "CO" ? "Illustrative output at " + s.heartRate + " bpm" : "Illustrative continuous waveform"
+                }
+              >
+                <div className="cc-hemo-meta">
+                  <span className="cc-hemo-label">{key}</span>
+                  <b className="cc-hemo-val">
+                    {val} <em>{unit}</em>
+                  </b>
+                </div>
+                <div className="cc-hemo-scope" aria-hidden="true">
+                  <svg className="cc-hemo-track" viewBox="0 0 200 22" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+                        <stop offset="100%" stopColor={color} stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <polygon points={wave.area} fill={`url(#${gid})`} />
+                    <polyline
+                      fill="none"
+                      stroke={color}
+                      strokeWidth="1.65"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      vectorEffect="non-scaling-stroke"
+                      points={wave.line}
+                    />
+                  </svg>
+                  <i className="cc-hemo-sweep" />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </ReportCard>
       <ReportCard order={1} className="cc-card cc-quality">

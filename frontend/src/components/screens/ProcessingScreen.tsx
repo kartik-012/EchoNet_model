@@ -95,12 +95,12 @@ function InferenceRun({
   const [sent, setSent] = useState(false);
   useEffect(() => {
     if (!active || !result || hold) return;
-    const id = setTimeout(() => onInferenceFinished(result), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 380);
+    const id = setTimeout(() => onInferenceFinished(result), 380);
     return () => clearTimeout(id);
   }, [active, result, hold, onInferenceFinished]);
   useEffect(() => {
     const start = performance.now();
-    const timer = setInterval(() => setElapsed(Math.round(performance.now()-start)), 500);
+    const timer = setInterval(() => setElapsed(Math.round(performance.now()-start)), 200);
     const controller = new AbortController();
     const { signal } = controller;
     // Defer dispatch until the component has survived the StrictMode mount check.
@@ -145,11 +145,19 @@ function InferenceRun({
       .catch(() => {}); // The viewer can retry on mount.
   }, [result]);
   const stage = error ? -1 : result ? 4 : sent ? 2 : 0;
+  const activeLabels = [
+    "Extracting 32-frame temporal clip",
+    "Running R3D-18 spacetime convolutions",
+    "Computing Grad-CAM saliency maps",
+    "Segmenting LV endocardium",
+  ];
+  const activePhase = activeLabels[Math.floor(elapsed / 900) % activeLabels.length];
   return (
     <div className="process-progress" data-state={error ? "error" : result ? "ready" : "waiting"}>
       <svg className="request-wave" viewBox="0 0 160 30" aria-hidden="true"><path d="M0 16H35l4 -4 4 4h10l5 9 6 -22 6 24 5 -11h19q6 -10 12 0h54"/></svg>
       <div>
         <h2>{error ? "Processing stopped" : result ? "Report ready" : "Analyzing cardiac motion"}</h2>
+        {!error && !result && <em className="active-subphase" aria-live="off">{activePhase}</em>}
         <strong>{!error && (result ? "Ready" : (elapsed / 1000).toFixed(1) + " s")}</strong>
         {error ? (
           <button onClick={onBack}>Return to study</button>

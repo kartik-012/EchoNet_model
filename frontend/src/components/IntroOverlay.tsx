@@ -20,13 +20,6 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
     const screen = model?.closest<HTMLElement>(".echo-start");
     const animations: Animation[] = [];
     const caption = overlay.querySelector<HTMLElement>(".intro-caption")!;
-    const opening = document.querySelector<HTMLVideoElement>("#opening-heart");
-    // Let the browser dispatch the model and scene requests before video decode.
-    if (opening && !reduced) void opening.play().catch(() => {});
-    const releaseOpening = () => {
-      opening?.pause();
-      opening?.remove();
-    };
     const groups = [
       ".echo-header",
       ".ec-copy",
@@ -42,15 +35,14 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
     const complete = () => {
       if (done) return;
       done = true;
-      releaseOpening();
       onProgressUpdate(1);
       onComplete();
     };
-    skip.current = () => exit();
+    skip.current = () => exit(true);
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" || e.key === "Enter") {
         e.preventDefault();
-        exit();
+        exit(true);
       }
     };
     // Keep the canvas at its final layout dimensions throughout the intro.
@@ -75,40 +67,69 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
     if (model) resize.observe(model);
     window.addEventListener("resize", center);
     window.addEventListener("keydown", key);
-    const exit = () => {
-      if (done || reduced) return complete();
+    const exit = (fast = false) => {
+      if (done) return;
       if (overlay.hasAttribute("data-exit")) return;
       observer.disconnect();
       clearTimeout(timeout);
       clearTimeout(exitTimer);
       resize.disconnect();
       overlay.dataset.exit = "";
-      if (live && model) {
-        animations.push(
-          model.animate([{ transform: model.style.transform }, { transform: "none" }], {
-            duration: 510,
-            easing: "cubic-bezier(.42,0,.16,1)",
-            fill: "both",
-          }),
-        );
-      } else if (model) {
-        model.style.removeProperty("transform");
+
+      const glideMs = fast ? 520 : 1200;
+      const fadeMs = fast ? 340 : 900;
+      const smoothEase = "cubic-bezier(0.22, 1, 0.36, 1)";
+      const glideEase = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+      if (model) {
+        const fromTransform = model.style.transform || "none";
+        if (fromTransform !== "none") {
+          animations.push(
+            model.animate(
+              [{ transform: fromTransform }, { transform: "none" }],
+              { duration: glideMs, easing: glideEase, fill: "both" },
+            ),
+          );
+        } else {
+          model.style.removeProperty("transform");
+        }
       }
-      animations.push(overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: live ? 220 : 160, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }));
-      groups.forEach((selector, i) =>
+
+      // Gently dissolve the intro caption & veil
+      animations.push(
+        overlay.animate(
+          [
+            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+            { opacity: 0, transform: "translate3d(0, -10px, 0) scale(0.985)" },
+          ],
+          { duration: fadeMs, easing: smoothEase, fill: "both" },
+        ),
+      );
+
+      // Slow, silky staggered pop-up of every UI layer
+      groups.forEach((selector, i) => {
+        const delay = fast ? 80 + i * 55 : 260 + i * 210;
+        const duration = fast ? 420 : 920;
         document.querySelectorAll(selector).forEach((el) => {
           animations.push(
             el.animate(
               [
-                { opacity: 0, translate: i ? "0 12px" : "0 0" },
-                { opacity: 1, translate: "0 0" },
+                {
+                  opacity: 0,
+                  transform: i === 0 ? "translate3d(0, -14px, 0)" : "translate3d(0, 26px, 0) scale(0.965)",
+                },
+                {
+                  opacity: 1,
+                  transform: "translate3d(0, 0, 0) scale(1)",
+                },
               ],
-              { duration: live ? 310 : 215, delay: live ? 65 + i * 30 : i * 18, easing: "cubic-bezier(.22,.78,.22,1)", fill: "both" },
+              { duration, delay, easing: glideEase, fill: "both" },
             ),
           );
-        }),
-      );
-      // Let the browser finish the actual slide, even after a slow frame.
+        });
+      });
+
+      // Let the browser finish every staggered pop-up smoothly.
       void Promise.allSettled(animations.map(a => a.finished)).then(complete);
     };
     const start = () => {
@@ -119,20 +140,18 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
       live = true;
       observer.disconnect();
       clearTimeout(timeout);
-      if (opening) overlay.dataset.opening = "";
       overlay.dataset.live = "";
-      opening?.addEventListener("transitionend", releaseOpening, { once: true });
-      const duration = ready.dataset.ready === "fallback" ? 390 : 980;
+      const duration = ready.dataset.ready === "fallback" ? 1600 : 2800;
       const track = overlay.querySelector("b");
-      if (track && !reduced)
+      if (track)
         animations.push(
           track.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
             duration,
-            easing: "cubic-bezier(.32,.08,.35,1)",
+            easing: "cubic-bezier(0.25, 0.1, 0.25, 1)",
             fill: "both",
           }),
         );
-      exitTimer = window.setTimeout(exit, reduced ? 0 : duration);
+      exitTimer = window.setTimeout(() => exit(false), duration);
     };
     const observer = new MutationObserver(start);
     if (model)
@@ -143,9 +162,9 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
         childList: true,
       });
     const timeout = window.setTimeout(() => {
-      if (reduced) complete();
-      else { observer.disconnect(); exit(); }
-    }, reduced ? 400 : 2300);
+      observer.disconnect();
+      exit(false);
+    }, 4500);
     start();
     return () => {
       done = true;
@@ -153,7 +172,6 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onComplete, onProgre
       clearTimeout(exitTimer);
       observer.disconnect();
       resize.disconnect();
-      opening?.removeEventListener("transitionend", releaseOpening);
       window.removeEventListener("resize", center);
       window.removeEventListener("keydown", key);
       animations.forEach((animation) => animation.cancel());

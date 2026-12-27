@@ -58,9 +58,8 @@ const heat = (s: Result, i: number) =>
 const sections = ["Clinical", "Patient view", "Grad-CAM", "Compare", "Details", "Export PDF"] as const;
 type Section = (typeof sections)[number];
 function usePlayer(active: boolean, n: number) {
-  const reduced = useReducedMotion();
   const [frame, seek] = useState(0),
-    [play, toggle] = useState(!reduced),
+    [play, toggle] = useState(true),
     [speed, rate] = useState(1),
     [loop, repeat] = useState(true);
   const latest = useRef(frame);

@@ -76,8 +76,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   // Interactive 32-Frame Cine Loop Scrubber
   const [activeFrameIdx, setActiveFrameIdx] = useState(0);
   const reduced=useReducedMotion();
-  const [isCinePlaying, setIsCinePlaying] = useState(!reduced);
-  useEffect(()=>{if(reduced)setIsCinePlaying(false)},[reduced]);
+  const [isCinePlaying, setIsCinePlaying] = useState(true);
 
   const totalFrames = result.volumeCurve.length || 32;
   const activePoint = result.volumeCurve[activeFrameIdx] || result.volumeCurve[0];

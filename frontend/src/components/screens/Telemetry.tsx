@@ -27,19 +27,18 @@ const path = Array.from(
 ).join("");
 function Waveform({ beat, paused }: { beat: () => number; paused: boolean }) {
   const marker = useRef<SVGCircleElement>(null);
-  const reduced = useReducedMotion();
   useEffect(() => {
     if (paused) return;
     let id = 0;
     function draw() {
-      const t = reduced ? 1.155 : beat() % 4;
+      const t = beat() % 4;
       marker.current?.setAttribute("cx", String(t * 60));
       marker.current?.setAttribute("cy", String(trace(t)));
-      if (!reduced) id = requestAnimationFrame(draw);
+      id = requestAnimationFrame(draw);
     }
     draw();
     return () => cancelAnimationFrame(id);
-  }, [beat, reduced, paused]);
+  }, [beat, paused]);
   return (
     <svg className="ec-wave" viewBox="0 0 240 52" aria-hidden>
       <path d={path} fill="none" stroke="#68e9c3" strokeWidth="1.8" />
@@ -70,20 +69,12 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
   const [audio, setAudio] = useState<AudioContext>();
   const color = efBand(ef).color;
   const clock = useRef({ start: performance.now(), offset: 0, bpm });
-  const opening = useMemo(() => ({ current: document.querySelector<HTMLVideoElement>("#opening-heart") }), []);
   const beat = useMemo(
     () => () => {
       const c = clock.current;
-      const video = opening.current;
-      if (video && !video.paused && video.readyState >= 2) {
-        c.offset = video.currentTime * 72 / 60;
-        c.start = performance.now();
-      } else if (video && !video.isConnected) {
-        opening.current = null;
-      }
       return c.offset + ((performance.now() - c.start) * c.bpm) / 60000;
     },
-    [opening],
+    [],
   );
   useEffect(() => {
     clock.current = { offset: beat(), start: performance.now(), bpm };
@@ -94,18 +85,23 @@ export function Telemetry({ introActive, pipeline, validation, offscreen }: Prop
     const timer = setInterval(() => {
       if (offscreen || introActive || document.hidden) return;
       const t = beat();
-      const index = 2*Math.floor(t) + Number(t%1 >= .36);
-      if (last === index) return;
-      last = index;
+      const frac = t % 1;
+      const beatIdx = Math.floor(t);
+      const s = frac >= 0.448 ? 2 : frac >= 0.195 ? 1 : 0;
+      if (s === 0) return;
+      const token = beatIdx * 2 + s;
+      if (last === token) return;
+      last = token;
       const tone = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime;
-      tone.frequency.setValueAtTime(index%2 ? 94 : 74, now);
-      tone.frequency.exponentialRampToValueAtTime(38, now+.12);
-      gain.gain.setValueAtTime(0,now);
-      gain.gain.linearRampToValueAtTime(.12,now+.012);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+.15);
+      const isDub = s === 2;
+      tone.frequency.setValueAtTime(isDub ? 96 : 68, now);
+      tone.frequency.exponentialRampToValueAtTime(isDub ? 42 : 34, now + (isDub ? 0.095 : 0.135));
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(isDub ? 0.10 : 0.14, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (isDub ? 0.11 : 0.16));
       tone.connect(gain).connect(audio.destination);
-      tone.start(); tone.stop(now+.16);
-    }, 25);
+      tone.start(); tone.stop(now + 0.17);
+    }, 16);
     return () => clearInterval(timer);
   }, [audio, beat, introActive, offscreen]);
   useEffect(() => () => { if (audio) void audio.close(); }, [audio]);
