@@ -95,8 +95,24 @@ function InferenceRun({
   const [sent, setSent] = useState(false);
   useEffect(() => {
     if (!active || !result || hold) return;
-    const id = setTimeout(() => onInferenceFinished(result), 380);
-    return () => clearTimeout(id);
+    // Let the staged dashboard commit before sliding it into view. Keep a
+    // bounded fallback for suspended renders and background browser tabs.
+    let frame = 0;
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(deadline);
+      onInferenceFinished(result);
+    };
+    const deadline = window.setTimeout(finish, 380);
+    const check = () => {
+      if (document.querySelector('[data-panel="dashboard"][data-preparing]')) finish();
+      else frame = requestAnimationFrame(check);
+    };
+    frame = requestAnimationFrame(check);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(deadline);
+    };
   }, [active, result, hold, onInferenceFinished]);
   useEffect(() => {
     const start = performance.now();
