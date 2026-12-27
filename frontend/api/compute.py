@@ -90,12 +90,16 @@ class handler(BaseHTTPRequestHandler):
                 return self.reply(413, {"error":"size"})
             start = time.perf_counter()
             video = self.rfile.read(length)
-            if self.headers.get("X-Echo-Compression") == "deflate":
+            compression = self.headers.get("X-Echo-Compression")
+            if compression in ("deflate", "delta-deflate"):
                 limit = 50 * 1024 * 1024
                 inflater = zlib.decompressobj()
                 video = inflater.decompress(video, limit + 1)
                 if len(video) > limit or not inflater.eof or inflater.unused_data:
                     return self.reply(400, {"error":"invalid compressed study"})
+                if compression == "delta-deflate":
+                    import numpy as np
+                    video = np.cumsum(np.frombuffer(video, np.uint8), dtype=np.uint8).tobytes()
             preview, frames = decode(video)
         except Exception as exc:
             print("decode failure", type(exc).__name__, getattr(exc, "errno", None))
