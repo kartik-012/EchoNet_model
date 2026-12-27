@@ -4,12 +4,9 @@ from pathlib import Path
 import numpy as np
 
 
-def export_prefix(folder: Path):
+def build_prefix(weight):
     import openvino as ov
     from openvino import opset13 as op
-
-    def weight(name):
-        return np.load(folder / (name + ".npy"), allow_pickle=False)
 
     def conv(src, name, strides=(1, 1, 1)):
         # The tiled runtime stores its filters as [T, H, W, input, output].
@@ -36,13 +33,19 @@ def export_prefix(folder: Path):
             residual = conv(x, prefix + "downsample", stride) if down else x
             x = op.relu(conv(x, prefix + "conv1", stride))
             x = op.relu(conv(x, prefix + "conv2") + residual)
-    ov.save_model(ov.Model([x], [data]), str(folder / "prefix.xml"), compress_to_fp16=False)
+    return ov.Model([x], [data])
 
 
-def compile_prefix(path: Path):
+def export_prefix(folder: Path):
+    import openvino as ov
+    graph = build_prefix(lambda name: np.load(folder / (name + ".npy"), allow_pickle=False))
+    ov.save_model(graph, str(folder / "prefix.xml"), compress_to_fp16=False)
+
+
+def compile_prefix(path):
     import openvino as ov
 
-    return ov.Core().compile_model(str(path), "CPU", {
+    return ov.Core().compile_model(str(path) if isinstance(path, Path) else path, "CPU", {
         "INFERENCE_PRECISION_HINT": "f32",
         "NUM_STREAMS": "1",
         "INFERENCE_NUM_THREADS": 1,

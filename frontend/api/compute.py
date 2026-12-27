@@ -4,8 +4,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import hashlib
 import json
 import sys
-import shutil
-import tempfile
+import io
 import threading
 import time
 import urllib.request
@@ -36,32 +35,26 @@ def prepare():
     import numpy as np
     import cv2
     from hosted_r3d import HostedR3D
-    from hosted_prefix import export_prefix
+    from hosted_prefix import build_prefix, compile_prefix
     from hosted_lv import network
     cv2.setNumThreads(1)
-    folder = Path(tempfile.gettempdir()) / "echonet-v1"
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir()
-    path = folder / "ef.pt"
-    arrays = path.with_suffix(".arrays")
-    arrays.mkdir()
-    with ThreadPoolExecutor(2) as pool, path.open("wb") as f:
-        for data in pool.map(part, range(2)):
-            f.write(data)
-    with path.open("rb") as f:
-        if hashlib.file_digest(f, "sha256").hexdigest() != digest:
-            raise ValueError("weight mismatch")
-    with zipfile.ZipFile(path) as z:
+    with ThreadPoolExecutor(2) as pool:
+        data = b"".join(pool.map(part, range(2)))
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("weight mismatch")
+    weights = {}
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
         for name, (entry, shape) in json.loads((runtime / "weights.json").read_text()).items():
             a = np.frombuffer(z.read(entry), dtype="<f4").reshape(shape)
             if a.ndim == 5:
                 a = a.transpose(2, 3, 4, 1, 0).copy()
-            np.save(arrays / name, a)
-    path.unlink()
-    export_prefix(arrays)
+            weights[name] = a
+    del data
     network()
-    model = HostedR3D(path, {})
+    engine = HostedR3D(runtime / "ef.pt", {})
+    engine.prefix = compile_prefix(build_prefix(weights.__getitem__))
+    engine.weights = {k:v for k,v in weights.items() if k.startswith(("backbone.layer4.", "backbone.fc."))}
+    model = engine
 
 
 def compute(raw):
