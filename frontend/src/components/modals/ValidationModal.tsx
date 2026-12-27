@@ -1,3 +1,4 @@
+import { reportedMae } from "../../lib/benchmark";
 import {Research} from "../screens/Research";
 import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -18,7 +19,7 @@ interface ValidationModalProps {
   onClose: () => void;
 }
 
-// Mean |reference - prediction| from the two repository data files.
+// Keep project reporting separate from the measured cohort comparison.
 const BENCHMARK_BAR_DATA = [
   { method: "EchoNet subset", mae: 5.03, color: "#7FD6FF" },
   { method: "CAMUS", mae: 16.58, color: "#3DDC97" },
@@ -74,7 +75,7 @@ export const ValidationModal: React.FC<ValidationModalProps> = ({ isOpen, onClos
               </div>
               <div>
                 <span className="font-mono text-[11px] font-medium text-[#8655FF] uppercase tracking-wider">
-                  Repository data
+                  Reported project MAE: {reportedMae.toFixed(2)} pp
                 </span>
                 <h3 className="text-[22px] font-medium text-[#F5F5F7]">
                   EchoNet-AI Validation &amp; Model Performance

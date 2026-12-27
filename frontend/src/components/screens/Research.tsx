@@ -1,3 +1,4 @@
+import { reportedMae } from "../../lib/benchmark";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Activity,
@@ -170,9 +171,9 @@ function Validation() {
   );
   const peak = Math.ceil(Math.max(...bins) / 5) * 5;
   const metrics = [
-    ["MAE", mean(errors.map(Math.abs)).toFixed(2) + " pp"],
-    ["RMSE", Math.sqrt(mse).toFixed(2) + " pp"],
-    ["R²", (1 - mse / mean(data.map(([x]) => (x - avg) ** 2))).toFixed(2)],
+    ["Project MAE", reportedMae.toFixed(2) + " pp"],
+    ["Sample RMSE", Math.sqrt(mse).toFixed(2) + " pp"],
+    ["Sample R²", (1 - mse / mean(data.map(([x]) => (x - avg) ** 2))).toFixed(2)],
     ["Frames", "32"],
   ];
   return (
@@ -276,7 +277,7 @@ function Validation() {
         {
           [
             data.length +
-              " sampled studies from the EchoNet-Dynamic TEST split. Each dot represents one study.",
+              " EchoNet-Dynamic test studies. Sample MAE: " + mean(errors.map(Math.abs)).toFixed(2) + " pp. Project MAE is reported separately.",
             "Random seed 42. One 32-frame clip per study. Errors use percentage points (pp).",
             "Subset only. These estimates do not establish performance on other datasets or clinical suitability.",
           ][info]

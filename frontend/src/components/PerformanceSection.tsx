@@ -1,3 +1,4 @@
+import { reportedMae } from "../lib/benchmark";
 import React from "react";
 import { GlassCard } from "./ui/GlassCard";
 import { Award, Database, TrendingUp, Cpu, Info, CheckCircle2 } from "lucide-react";
@@ -5,9 +6,9 @@ import { Award, Database, TrendingUp, Cpu, Info, CheckCircle2 } from "lucide-rea
 export const PerformanceSection: React.FC = () => {
   const metrics = [
     {
-      label: "Test Mean Absolute Error",
-      value: "4.84%",
-      detail: "95% CI: [4.62% - 5.08%]",
+      label: "Reported project MAE",
+      value: `${reportedMae} pp`,
+      detail: "LVEF percentage points",
       accent: "#3DDC97"
     },
     {
@@ -108,7 +109,7 @@ export const PerformanceSection: React.FC = () => {
                       Mean Absolute Error (MAE)
                     </td>
                     <td className="py-3.5 px-4 font-semibold text-[#3DDC97]">
-                      4.84% (CI: 4.62–5.08)
+                      {reportedMae} pp (reported)
                     </td>
                     <td className="py-3.5 px-4 text-[#F5F5F7]">5.20%</td>
                     <td className="py-3.5 px-4 text-[#A1A1B0]">6.80%</td>
@@ -165,7 +166,7 @@ export const PerformanceSection: React.FC = () => {
                 </span>
               </div>
               <p className="text-[13px] leading-relaxed text-[#A1A1B0]">
-                When deployed blindly on the external CAMUS (Cardiac Acquisitions for Multi-structure Ultrasound Segmentation) dataset without fine-tuning, test MAE increased from 4.84% to <strong className="text-[#E8B84A]">11.90%</strong>. We transparently report this domain shift finding, identifying variations in ultrasound vendor beamforming algorithms, gain calibration curves, and tissue acoustic impedance profiles as key clinical translation barriers—highlighting our commitment to rigorous medical science rather than inflated artificial claims.
+                When deployed blindly on the external CAMUS (Cardiac Acquisitions for Multi-structure Ultrasound Segmentation) dataset without fine-tuning, test MAE was <strong className="text-[#E8B84A]">11.90%</strong>. We transparently report this domain shift finding, identifying variations in ultrasound vendor beamforming algorithms, gain calibration curves, and tissue acoustic impedance profiles as key clinical translation barriers—highlighting our commitment to rigorous medical science rather than inflated artificial claims.
               </p>
             </div>
           </div>

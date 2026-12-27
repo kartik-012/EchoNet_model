@@ -392,7 +392,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
               <div className="mt-2 pt-2 border-t border-[rgba(255,255,255,0.06)] flex items-center justify-between text-[11px] font-mono text-[#98adb9]">
                 <span>Assumed HR: {result.heartRate} BPM</span>
-                <span className="text-[#3DDC97]">Model MAE: {result.modelMae}%</span>
+                <span className="text-[#3DDC97]">Project MAE: {result.modelMae} pp</span>
               </div>
             </div>
           </div>

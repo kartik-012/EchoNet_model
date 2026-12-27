@@ -1,3 +1,4 @@
+import { reportedMae } from "../../lib/benchmark";
 import { publicDemo } from "../../lib/api";
 import { efBand, efBands, efScale, efGuide } from "../../lib/lvef";
 import React, { memo, useState, useEffect, useMemo, useRef, useLayoutEffect } from "react";
@@ -197,7 +198,7 @@ const Validation = memo(function Validation() {
     <ReportCard order={3} className="cc-card cc-validation">
       <h2>
         <ChartColumnIncreasing />
-        Model validation<small>{n} cases</small>
+        Model validation<small>Plot: {n} cases</small>
       </h2>
       <div>
         <svg viewBox="0 0 240 180" aria-label="Predicted versus reference EF" role="img">
@@ -242,11 +243,11 @@ const Validation = memo(function Validation() {
           <text transform="translate(9 76) rotate(-90)">Predicted EF (%)</text>
         </svg>
         <aside>
-          <div title="Mean absolute error in percentage points">
-            MAE<b>{mae.toFixed(2)} pp</b>
+          <div title={`Project-reported MAE. The ${n} plotted cases have a separate MAE of ${mae.toFixed(2)} pp.`}>
+            Project MAE<b>{reportedMae.toFixed(2)} pp</b>
           </div>
           <div>
-            R²<b>{r2.toFixed(3)}</b>
+            Plot R²<b>{r2.toFixed(3)}</b>
           </div>
         </aside>
       </div>

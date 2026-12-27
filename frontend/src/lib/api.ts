@@ -1,3 +1,4 @@
+import { reportedMae } from "./benchmark";
 export const apiOrigin = (import.meta.env.VITE_API_ORIGIN || "").replace(/\/$/, "");
 export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "1" || apiOrigin === "https://echonet-api-kartik-012.onrender.com";
 import { efBand } from "./lvef";
@@ -159,7 +160,7 @@ export const CLINICAL_PRESETS: Record<ClinicalPresetId, StudyResult> = {
     strokeVolume: 72.3,
     cardiacOutput: 5.2,
     attentionConfidence: 94.2,
-    modelMae: 4.18,
+    modelMae: reportedMae,
     nnunetEf: 57.1,
     hybridEf: 57.4,
     clinicalImpression:
@@ -212,7 +213,7 @@ export const CLINICAL_PRESETS: Record<ClinicalPresetId, StudyResult> = {
     strokeVolume: 62.8,
     cardiacOutput: 4.9,
     attentionConfidence: 91.8,
-    modelMae: 4.18,
+    modelMae: reportedMae,
     nnunetEf: 45.4,
     hybridEf: 45.0,
     clinicalImpression:
@@ -265,7 +266,7 @@ export const CLINICAL_PRESETS: Record<ClinicalPresetId, StudyResult> = {
     strokeVolume: 51.8,
     cardiacOutput: 4.4,
     attentionConfidence: 95.6,
-    modelMae: 4.18,
+    modelMae: reportedMae,
     nnunetEf: 29.8,
     hybridEf: 29.4,
     clinicalImpression:
@@ -397,7 +398,7 @@ function mapBackendResponseToStudyResult(raw: any): StudyResult {
     strokeVolume,
     cardiacOutput,
     attentionConfidence: Number(String(raw.image_quality?.view_confidence ?? "98.5").replace("%", "")) || 96.4,
-    modelMae: 4.18,
+    modelMae: reportedMae,
     nnunetEf: raw.nnunet_baseline?.simpson_ef ? Number(raw.nnunet_baseline.simpson_ef) : undefined,
     hybridEf: raw.hybrid_ensemble?.hybrid_ef ? Number(raw.hybrid_ensemble.hybrid_ef) : undefined,
     clinicalImpression: String(

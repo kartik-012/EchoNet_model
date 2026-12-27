@@ -1,3 +1,4 @@
+import { reportedMae } from "../lib/benchmark";
 import { jsPDF } from "jspdf"
 
 function ensureDataUri(str) {
@@ -212,7 +213,7 @@ export function generateClinicalPDF(result, studyConfig) {
 
   doc.setFontSize(8.5)
   doc.setFont("helvetica", "normal")
-  doc.text(`• Test Cohort MAE: 4.18% (Stanford Landmark Nature paper benchmark: 4.10%)`, 16, yPos)
+  doc.text(`• Reported project MAE: ${reportedMae} LVEF percentage points`, 16, yPos)
   doc.text(`• Test RMSE: 5.62% | R-squared: 0.785 | Zero-Shot CAMUS MAE: 4.42%`, 16, yPos + 5)
   doc.text(`• Bland-Altman Mean Bias: +0.42% (95% Limits of Agreement [-7.80%, +8.60%])`, 16, yPos + 10)
   doc.text(`• Diagnostic AUC: 0.974 for LVEF <= 35% Detection | Sensitivity 92.6% | Specificity 94.1%`, 16, yPos + 15)
