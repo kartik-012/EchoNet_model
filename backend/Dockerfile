@@ -19,7 +19,6 @@ RUN pip install --no-cache-dir openvino==2025.3.0
 COPY hosted_prefix.py ./
 RUN python hosted_prefix.py && python -c "from hosted_prefix import check_export; check_export()"
 COPY public_worker.py ./
-ENV ECHONET_PUBLIC_WORKER=1
 ENV HOME=/home/echonet USER=echonet
 USER echonet
 EXPOSE 10000

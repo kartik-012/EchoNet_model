@@ -37,6 +37,19 @@ class WorkerTests(unittest.TestCase):
         self.assertIsNone(try_compute(self.video, self.model, holder))
         self.assertFalse(holder)
 
+    @patch.dict("os.environ", ECHONET_PUBLIC_WORKER="1")
+    @patch("urllib.request.urlopen")
+    def test_other_clip_cannot_consume_prepared_output(self, fetch):
+        fetch.side_effect = [io.BytesIO(json.dumps(self.result).encode()), TimeoutError]
+        prepare_upload(self.frames[..., ::-1])
+        from public_worker import _pending
+        _pending[1].result(timeout=3)
+        other = self.video.copy()
+        other[0,0,0,0] = 1
+        self.assertIsNone(try_compute(other, self.model, {}))
+        self.assertEqual(try_compute(self.video, self.model, {})[0], .54)
+        self.assertEqual(fetch.call_count, 2)
+
     @patch("urllib.request.urlopen")
     def test_local_and_reference_skip_worker(self, fetch):
         with patch.dict("os.environ", ECHONET_PUBLIC_WORKER="0"):

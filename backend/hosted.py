@@ -6,6 +6,9 @@ from pathlib import Path
 os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", "16777216")
 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "protocol_whitelist;file|format_whitelist;avi,mov,matroska"
 os.environ["ECHONET_PUBLIC"] = "1"
+# Clones and local Docker runs must keep their studies on their own server.
+if os.getenv("FRONTEND_ORIGIN") == "https://echonet-kartik-012.vercel.app":
+    os.environ.setdefault("ECHONET_PUBLIC_WORKER", "1")
 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse
