@@ -54,3 +54,4 @@ coverage/
 # OS files
 .DS_Store
 Thumbs.db
+/frontend/public/weights/

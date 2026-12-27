@@ -18,3 +18,18 @@ for (const [file, hash] of Object.entries({
   if (createHash("sha256").update(await readFile(path)).digest("hex") !== hash)
     throw new Error("Invalid model file: " + file);
 }
+
+// Stage verified, public checkpoint bytes once per deployment. Each immutable
+// part fits the static file limit and can be fetched concurrently on cold starts.
+const digest = "e8d2a61dad8aed5e119e0c144e539751d887dd6d10c124f024090a5f8a86f84c";
+const weights = new URL("./public/weights/", import.meta.url);
+const { mkdir } = await import("node:fs/promises");
+await mkdir(weights, { recursive: true });
+const response = await fetch(base.replace("frontend/public/models/", "backend/model/final_ef_model.pt"));
+if (!response.ok) throw new Error("Cannot fetch EF weights");
+const bytes = Buffer.from(await response.arrayBuffer());
+if (createHash("sha256").update(bytes).digest("hex") !== digest) throw new Error("Invalid EF weights");
+const split = Math.ceil(bytes.length / 2);
+await Promise.all([bytes.subarray(0, split), bytes.subarray(split)].map((chunk, i) =>
+  writeFile(new URL(digest + "-" + i + ".dat", weights), chunk)
+));

@@ -1,0 +1,695 @@
+{
+  "backbone.stem.0.weight": [
+    "final_ef_model_full_10030/data/0",
+    [
+      64,
+      3,
+      3,
+      7,
+      7
+    ]
+  ],
+  "backbone.stem.1.weight": [
+    "final_ef_model_full_10030/data/1",
+    [
+      64
+    ]
+  ],
+  "backbone.stem.1.bias": [
+    "final_ef_model_full_10030/data/2",
+    [
+      64
+    ]
+  ],
+  "backbone.stem.1.running_mean": [
+    "final_ef_model_full_10030/data/3",
+    [
+      64
+    ]
+  ],
+  "backbone.stem.1.running_var": [
+    "final_ef_model_full_10030/data/4",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv1.0.weight": [
+    "final_ef_model_full_10030/data/6",
+    [
+      64,
+      64,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer1.0.conv1.1.weight": [
+    "final_ef_model_full_10030/data/7",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv1.1.bias": [
+    "final_ef_model_full_10030/data/8",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/9",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/10",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv2.0.weight": [
+    "final_ef_model_full_10030/data/12",
+    [
+      64,
+      64,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer1.0.conv2.1.weight": [
+    "final_ef_model_full_10030/data/13",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv2.1.bias": [
+    "final_ef_model_full_10030/data/14",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/15",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.0.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/16",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv1.0.weight": [
+    "final_ef_model_full_10030/data/18",
+    [
+      64,
+      64,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer1.1.conv1.1.weight": [
+    "final_ef_model_full_10030/data/19",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv1.1.bias": [
+    "final_ef_model_full_10030/data/20",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/21",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/22",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv2.0.weight": [
+    "final_ef_model_full_10030/data/24",
+    [
+      64,
+      64,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer1.1.conv2.1.weight": [
+    "final_ef_model_full_10030/data/25",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv2.1.bias": [
+    "final_ef_model_full_10030/data/26",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/27",
+    [
+      64
+    ]
+  ],
+  "backbone.layer1.1.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/28",
+    [
+      64
+    ]
+  ],
+  "backbone.layer2.0.conv1.0.weight": [
+    "final_ef_model_full_10030/data/30",
+    [
+      128,
+      64,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer2.0.conv1.1.weight": [
+    "final_ef_model_full_10030/data/31",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.conv1.1.bias": [
+    "final_ef_model_full_10030/data/32",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/33",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/34",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.conv2.0.weight": [
+    "final_ef_model_full_10030/data/36",
+    [
+      128,
+      128,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer2.0.conv2.1.weight": [
+    "final_ef_model_full_10030/data/37",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.conv2.1.bias": [
+    "final_ef_model_full_10030/data/38",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/39",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/40",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.downsample.0.weight": [
+    "final_ef_model_full_10030/data/42",
+    [
+      128,
+      64,
+      1,
+      1,
+      1
+    ]
+  ],
+  "backbone.layer2.0.downsample.1.weight": [
+    "final_ef_model_full_10030/data/43",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.downsample.1.bias": [
+    "final_ef_model_full_10030/data/44",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.downsample.1.running_mean": [
+    "final_ef_model_full_10030/data/45",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.0.downsample.1.running_var": [
+    "final_ef_model_full_10030/data/46",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv1.0.weight": [
+    "final_ef_model_full_10030/data/48",
+    [
+      128,
+      128,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer2.1.conv1.1.weight": [
+    "final_ef_model_full_10030/data/49",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv1.1.bias": [
+    "final_ef_model_full_10030/data/50",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/51",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/52",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv2.0.weight": [
+    "final_ef_model_full_10030/data/54",
+    [
+      128,
+      128,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer2.1.conv2.1.weight": [
+    "final_ef_model_full_10030/data/55",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv2.1.bias": [
+    "final_ef_model_full_10030/data/56",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/57",
+    [
+      128
+    ]
+  ],
+  "backbone.layer2.1.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/58",
+    [
+      128
+    ]
+  ],
+  "backbone.layer3.0.conv1.0.weight": [
+    "final_ef_model_full_10030/data/60",
+    [
+      256,
+      128,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer3.0.conv1.1.weight": [
+    "final_ef_model_full_10030/data/61",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.conv1.1.bias": [
+    "final_ef_model_full_10030/data/62",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/63",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/64",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.conv2.0.weight": [
+    "final_ef_model_full_10030/data/66",
+    [
+      256,
+      256,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer3.0.conv2.1.weight": [
+    "final_ef_model_full_10030/data/67",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.conv2.1.bias": [
+    "final_ef_model_full_10030/data/68",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/69",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/70",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.downsample.0.weight": [
+    "final_ef_model_full_10030/data/72",
+    [
+      256,
+      128,
+      1,
+      1,
+      1
+    ]
+  ],
+  "backbone.layer3.0.downsample.1.weight": [
+    "final_ef_model_full_10030/data/73",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.downsample.1.bias": [
+    "final_ef_model_full_10030/data/74",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.downsample.1.running_mean": [
+    "final_ef_model_full_10030/data/75",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.0.downsample.1.running_var": [
+    "final_ef_model_full_10030/data/76",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv1.0.weight": [
+    "final_ef_model_full_10030/data/78",
+    [
+      256,
+      256,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer3.1.conv1.1.weight": [
+    "final_ef_model_full_10030/data/79",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv1.1.bias": [
+    "final_ef_model_full_10030/data/80",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/81",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/82",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv2.0.weight": [
+    "final_ef_model_full_10030/data/84",
+    [
+      256,
+      256,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer3.1.conv2.1.weight": [
+    "final_ef_model_full_10030/data/85",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv2.1.bias": [
+    "final_ef_model_full_10030/data/86",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/87",
+    [
+      256
+    ]
+  ],
+  "backbone.layer3.1.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/88",
+    [
+      256
+    ]
+  ],
+  "backbone.layer4.0.conv1.0.weight": [
+    "final_ef_model_full_10030/data/90",
+    [
+      512,
+      256,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer4.0.conv1.1.weight": [
+    "final_ef_model_full_10030/data/91",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.conv1.1.bias": [
+    "final_ef_model_full_10030/data/92",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/93",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/94",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.conv2.0.weight": [
+    "final_ef_model_full_10030/data/96",
+    [
+      512,
+      512,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer4.0.conv2.1.weight": [
+    "final_ef_model_full_10030/data/97",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.conv2.1.bias": [
+    "final_ef_model_full_10030/data/98",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/99",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/100",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.downsample.0.weight": [
+    "final_ef_model_full_10030/data/102",
+    [
+      512,
+      256,
+      1,
+      1,
+      1
+    ]
+  ],
+  "backbone.layer4.0.downsample.1.weight": [
+    "final_ef_model_full_10030/data/103",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.downsample.1.bias": [
+    "final_ef_model_full_10030/data/104",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.downsample.1.running_mean": [
+    "final_ef_model_full_10030/data/105",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.0.downsample.1.running_var": [
+    "final_ef_model_full_10030/data/106",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv1.0.weight": [
+    "final_ef_model_full_10030/data/108",
+    [
+      512,
+      512,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer4.1.conv1.1.weight": [
+    "final_ef_model_full_10030/data/109",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv1.1.bias": [
+    "final_ef_model_full_10030/data/110",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv1.1.running_mean": [
+    "final_ef_model_full_10030/data/111",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv1.1.running_var": [
+    "final_ef_model_full_10030/data/112",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv2.0.weight": [
+    "final_ef_model_full_10030/data/114",
+    [
+      512,
+      512,
+      3,
+      3,
+      3
+    ]
+  ],
+  "backbone.layer4.1.conv2.1.weight": [
+    "final_ef_model_full_10030/data/115",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv2.1.bias": [
+    "final_ef_model_full_10030/data/116",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv2.1.running_mean": [
+    "final_ef_model_full_10030/data/117",
+    [
+      512
+    ]
+  ],
+  "backbone.layer4.1.conv2.1.running_var": [
+    "final_ef_model_full_10030/data/118",
+    [
+      512
+    ]
+  ],
+  "backbone.fc.weight": [
+    "final_ef_model_full_10030/data/120",
+    [
+      1,
+      512
+    ]
+  ],
+  "backbone.fc.bias": [
+    "final_ef_model_full_10030/data/121",
+    [
+      1
+    ]
+  ]
+}
