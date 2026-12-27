@@ -1,5 +1,8 @@
 """FP32 compute for the public demo. Only fixed-size RGB arrays enter this route."""
 import os
+os.environ["ECHONET_LOW_MEMORY"] = "1"
+os.environ["ECHONET_PUBLIC"] = "1"
+os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "protocol_whitelist;file|format_whitelist;avi,mov,matroska"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import hashlib
 import json
@@ -79,7 +82,39 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.run_model(None)
 
+    def study(self):
+        from study import decode, analyze
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= 4194304:
+                return self.reply(413, {"error":"size"})
+            start = time.perf_counter()
+            preview, frames = decode(self.rfile.read(length))
+        except Exception as exc:
+            print("decode failure", type(exc).__name__, getattr(exc, "errno", None))
+            return self.reply(422, {"error":"decode"})
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Cache-Control", "private, no-store, no-transform")
+        self.end_headers()
+        self.line(preview)
+        if preview["eligible"]:
+            try:
+                with lock:
+                    prepare()
+                    report = analyze(frames, preview["count"], compute, start)
+            except Exception as exc:
+                print("report failure", type(exc).__name__, exc.__traceback__.tb_lineno)
+                report = {"error": "report"}
+            self.line(report)
+
+    def line(self, obj):
+        self.wfile.write(json.dumps(obj, allow_nan=False, separators=(",", ":")).encode() + b"\n")
+        self.wfile.flush()
+
     def do_POST(self):
+        if self.headers.get("X-Echo-Study") == "1":
+            return self.study()
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length < size + 4096:

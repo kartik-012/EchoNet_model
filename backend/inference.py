@@ -416,6 +416,12 @@ def _analyze(media_path, original_filename, dataset):
     else:
         raw_pred, cam, _, overlap = worker_result
         start_time -= overlap
+    return build_report(sampled_bgr, raw_frame_count, media_type, raw_pred, cam,
+                        worker_result, start_time, original_filename, dataset, gt_map)
+
+
+def build_report(sampled_bgr, raw_frame_count, media_type, raw_pred, cam,
+                 worker_result, start_time, original_filename="", dataset=False, gt_map=None):
     base_ai_ef = float(raw_pred * 100.0)
 
     # Check for ground-truth in Stanford held-out dataset

@@ -18,5 +18,6 @@ with zipfile.ZipFile(checkpoint) as z:
         assert z.read(entry) == tensor.numpy().tobytes()
         manifest[name] = [entry, list(tensor.shape)]
 (target / 'weights.json').write_text(json.dumps(manifest,indent=2))
-for file in ['hosted_r3d.py','hosted_prefix.py','hosted_lv.py','lv_geometry.py','model/hosted_lv.onnx']:
+for file in ['hosted_r3d.py','hosted_prefix.py','hosted_lv.py','lv_geometry.py','model/hosted_lv.onnx',
+             'inference.py','model/faiss_reference.index','model/reference_metadata.json']:
     shutil.copyfile(root / file,target / file)
