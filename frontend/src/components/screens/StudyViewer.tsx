@@ -197,7 +197,7 @@ export function StudyViewer({ data, status, opening, file, visible }: {
   const [ribbon, setRibbon] = useState(true);
   const [position, setPosition] = useState(0);
   const index = Math.round(position) % (data?.frames.length || 1);
-  const [speed, setSpeed] = useState(1);
+  const [manualSpeed, setSpeed] = useState<number>();
   const [loop, setLoop] = useState(true);
   const [playing, setPlaying] = useState(true);
   useEffect(() => { setPlaying(!opening); }, [opening]);
@@ -213,6 +213,11 @@ export function StudyViewer({ data, status, opening, file, visible }: {
   const frames = data?.frames ?? [];
   const count = frames.length;
   const duration = data?.fps ? data.count / data.fps : count / 12;
+  // Slow down short cine loops for review without changing frame timestamps.
+  // An explicit choice, including 1x, always wins on either player.
+  const [nativeDuration, setNativeDuration] = useState(0);
+  const seconds = data ? duration : nativeDuration;
+  const speed = manualSpeed ?? (!seconds ? 1 : seconds < 1.2 ? 0.25 : seconds < 2.4 ? 0.5 : 1);
   const canPlay = !opening && count > 1;
   const video = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -254,8 +259,11 @@ export function StudyViewer({ data, status, opening, file, visible }: {
     setSourceIndex(frame);
     if (video.current) video.current.currentTime = frame / data!.fps!;
   };
-  useEffect(() => {
-    if (video.current) video.current.playbackRate = speed;
+  useLayoutEffect(() => {
+    if (video.current) {
+      video.current.defaultPlaybackRate = speed;
+      video.current.playbackRate = speed;
+    }
   }, [speed,hasVideo,videoUrl]);
   useEffect(() => {
     const el = video.current;
@@ -309,8 +317,8 @@ export function StudyViewer({ data, status, opening, file, visible }: {
     // One clock drives the continuous strip and the nearest decoded image.
     let previous = performance.now();
     let frame = 0;
-    // Keep the sampled fallback moving on clips that cannot play natively.
-    const period = 1000 * Math.min(duration / count, 1 / 8) / speed;
+    // Match source timing even for long clips with just 32 sampled frames.
+    const period = 1000 * duration / count / speed;
     const tick = (now: number) => {
       const delta = Math.max(0, now - previous) / period;
       previous = now;
@@ -365,8 +373,9 @@ export function StudyViewer({ data, status, opening, file, visible }: {
       }}>
       {!data && !hasVideo ? <div className="viewer-status">{status}</div> :
         <div className="cine-screen">
-          {videoUrl && !videoFailed && <video ref={video} autoPlay muted playsInline loop={loop}
-            aria-label="Full-rate study video" className="cine-plane cine-video" style={{opacity:hasVideo ? 1 : 0}}
+          {videoUrl && !videoFailed && <video ref={video} muted playsInline loop={loop}
+            onLoadedMetadata={e => setNativeDuration(e.currentTarget.duration)}
+            aria-label="Study video" className="cine-plane cine-video" style={{opacity:hasVideo ? 1 : 0}}
             src={videoUrl} onError={handleMediaError}
             onEnded={() => {
               if (data) { setSourceIndex(data.count-1); setPosition(count-1); }
@@ -381,7 +390,7 @@ export function StudyViewer({ data, status, opening, file, visible }: {
       position={playing ? position : index} playing={playing} />
     </div>}
     <div className="cine-caption">
-      <span>{data ? count > 1 ? `${native ? length+" source frames" : count+(hasVideo ? " samples · "+Number(data.fps!.toFixed(2))+" FPS" : " sampled frames")} · ${data.fps ? duration.toFixed(2)+" s" : "12 fps preview"}` : "Single frame" : status}</span>
+      <span>{data ? count > 1 ? `${native ? length+" source frames" : count+" sampled frames"} · ${(duration / speed).toFixed(2)} s per loop` : "Single frame" : status}</span>
       {data?.eligible && <span className="cine-hint" aria-hidden={!showRibbon}><Hand/>Drag filmstrip to scrub</span>}
     </div>
     <div className="cine-controls">

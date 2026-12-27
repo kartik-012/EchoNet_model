@@ -13,6 +13,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import MAX_BYTES, health, lifespan, predict, preview_upload, preview, process_echocardiogram
+import cv2
+
+# The free CPU quota is shared. Avoid a new pool of OpenCV workers for each
+# small segmentation pass while BLAS is already doing the video convolutions.
+cv2.setNumThreads(1)
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 slots = asyncio.Semaphore(2)
@@ -62,6 +67,21 @@ def reference_path(filename: str):
     if filename not in REFERENCES:
         raise HTTPException(404, "Unknown reference study.")
     return Path(__file__).resolve().parent / "references" / filename
+
+
+def prepare_reference_features():
+    """Run only when building the Docker image, after copying weights and clips."""
+    import numpy as np
+    from inference import get_model, load_media_frames
+    model, _ = get_model()
+    model.reference_dir.mkdir(exist_ok=True)
+    for filename in REFERENCES:
+        frames, _, _ = load_media_frames(str(reference_path(filename)))
+        video = np.array([cv2.cvtColor(f, cv2.COLOR_BGR2RGB) for f in frames],
+                         dtype=np.float32) / 255.0
+        score, cam = model._forward(video)
+        np.savez(model.reference_key(video), score=score, cam=cam,
+                 embedding=model.embeddings["embedding"])
 
 
 @app.get("/api/samples")
