@@ -1,3 +1,4 @@
+import { publicDemo } from "../../lib/api";
 import {Research} from "../screens/Research";
 import { notify } from "../Feedback";
 import React, { useState, useEffect } from "react";
@@ -17,7 +18,7 @@ const PIPELINE_STEPS = [
   {id:2, number:"02", title:"R3D-18", subtitle:"Video regression", icon:Cpu,
     description:"The spatiotemporal network estimates LVEF. Grad-CAM visualizes model activation.", tensorShape:"Output · LVEF (%)",
     codeSnippet:"predicted_ef = r3d18(clip)"},
-  {id:3, number:"03", title:"nnU-Net v2", subtitle:"LV segmentation", icon:Scan,
+  {id:3, number:"03", title:publicDemo ? "LVNet-112" : "nnU-Net v2", subtitle:"LV segmentation", icon:Scan,
     description:"When available, the segmentation network returns LV cavity contours for the overlay. Missing contours are not measurements.", tensorShape:"Output · per-frame contours",
     codeSnippet:"contours = extract_contours(segment(frames))"},
   {id:4, number:"04", title:"Auxiliary fusion", subtitle:"Illustrative only", icon:Activity,

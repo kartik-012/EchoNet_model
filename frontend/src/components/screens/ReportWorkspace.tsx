@@ -186,7 +186,7 @@ function Scan({ s, i, opacity = 0, split = 0, mask = "Off", synced = false }: {
           {overlay && <img alt="Grad-CAM" src={overlay} />}
         </LvMask>
       )}
-      {(!overlay || (!s.lvContours?.[i] && !(publicDemo && !s.lvContours))) && opacity > 0 && <small>LV attention unavailable for this frame</small>}
+      {(!overlay || !s.lvContours?.[i]) && opacity > 0 && <small>LV attention unavailable for this frame</small>}
     </div>
   );
 }
@@ -658,7 +658,7 @@ export function DashboardScreen({
                         onClick={() => setMask(style)}>{style}</button>)}
                   </div>
                   <small>{!hasMask ? "No LV mask for this study" : !s.lvContours?.[p.frame]
-                    ? "No contour for this frame" : "nnU-Net cavity estimate · Separate from Grad-CAM"}</small>
+                    ? "No contour for this frame" : publicDemo ? "LVNet-112 cavity estimate · Separate from Grad-CAM" : "nnU-Net cavity estimate · Separate from Grad-CAM"}</small>
                 </div>
                 <h3>Frame activity</h3>
                 {s.activity ? (
@@ -688,7 +688,7 @@ export function DashboardScreen({
                         s.attentionGrid.join(" × ") +
                         " activations interpolated across 32 samples. Bars show mean relative activation."
                       : "Illustrative attention map."}{" "}
-                    {publicDemo && !s.lvContours ? "Full-frame attention. LV segmentation is available locally." : "Enhanced color scale inside the estimated LV. Bars use the full frame."}
+                    Enhanced color scale inside the estimated LV. Bars use the full frame.
                   </span>
                 </small>
               </div>

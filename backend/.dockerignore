@@ -7,7 +7,9 @@
 !prepare_assets.py
 !model/
 !model/final_ef_model.pt
-!model/nnunet_checkpoint_best.pth
 !model/faiss_reference.index
 !model/reference_metadata.json
 !hosted_r3d.py
+!lv_geometry.py
+!hosted_lv.py
+!model/hosted_lv.onnx

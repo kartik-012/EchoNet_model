@@ -347,7 +347,7 @@ def _decode_media(media_path: str, metadata=None):
 # ============================================================
 # MASTER INFERENCE
 # ============================================================
-def attention_sequence(cam):
+def attention_sequence(cam, regions=None):
     """Interpolate the actual last-block activation grid. Use one scale across the clip."""
     if LOW_MEMORY:
         # Half-pixel bilinear resize in space, then interpolate in time.
@@ -359,10 +359,12 @@ def attention_sequence(cam):
                                                mode="trilinear", align_corners=False)[0, 0].numpy()
     maps = maps / max(float(maps.max()), 1e-8)
     images = []
-    for intensity in maps:
+    for index, intensity in enumerate(maps):
         pixels = cv2.applyColorMap(np.uint8(255 * intensity), cv2.COLORMAP_JET)
         rgba = cv2.cvtColor(pixels, cv2.COLOR_BGR2BGRA)
         rgba[:, :, 3] = np.uint8(255 * np.sqrt(intensity))
+        if regions is not None:
+            rgba[~regions[index]] = 0
         encoded = cv2.imencode(".png", rgba)[1]
         images.append("data:image/png;base64," + base64.b64encode(encoded).decode("ascii"))
     return images, maps.mean(axis=(1, 2)).tolist()
@@ -451,36 +453,42 @@ def _analyze(media_path, original_filename, dataset):
             "phase": "End-Systole (ES)" if i == 16 else ("End-Diastole (ED)" if i in (0, 31) else "Contraction/Filling")
         })
 
-    # 3D Grad-CAM Neural Attention Maps
-    attention_images, activity = attention_sequence(cam)
-    # Independent, optional segmentation on the identical sampled frames.
-    # A missing checkpoint must never prevent the primary EF/CAM result.
-    lv_contours = None
-    if not os.getenv("ECHONET_LOW_MEMORY") and (MODEL_PATH.parent / "nnunet_checkpoint_best.pth").is_file():
+    # Use exactly the same decoded frames and ordering for both models.
+    lv_contours = regions = None
+    if LOW_MEMORY:
+        from hosted_lv import segment, region
+        lv_contours = segment(sampled_bgr)
+        regions = [region(points) for points in lv_contours]
+    elif (MODEL_PATH.parent / "nnunet_checkpoint_best.pth").is_file():
         try:
             from lv_mask import segment
             lv_contours = segment(sampled_bgr, SEGMENT_DEVICE)
         except Exception:
             logging.getLogger(__name__).exception("LV contour overlay unavailable")
-    cam_mid = cam[cam.shape[0] // 2]
-    cam_resized = cv2.resize(cam_mid, (IMG_SIZE, IMG_SIZE))
-    cam_norm = (cam_resized - cam_resized.min()) / (cam_resized.max() - cam_resized.min() + 1e-8)
-
+    attention_images, activity = attention_sequence(cam, regions)
     mid_idx = NUM_FRAMES // 2
     orig_bgr = sampled_bgr[mid_idx]
-    heatmap_bgr = cv2.applyColorMap(np.uint8(255 * cam_norm), cv2.COLORMAP_JET)
-    overlay_bgr = cv2.addWeighted(orig_bgr, 0.60, heatmap_bgr, 0.40, 0)
-
-    # Endocardial LV Contours at ED and ES
-    contour_ed = draw_lv_endocardial_contour(sampled_bgr[0], phase="ED")
-    contour_es = draw_lv_endocardial_contour(sampled_bgr[16], phase="ES")
+    if regions is not None:
+        from hosted_lv import annotated, composite
+        heatmap_b64 = attention_images[mid_idx]
+        overlay_b64 = composite(orig_bgr, heatmap_b64)
+        contour_ed = annotated(sampled_bgr[0], lv_contours[0])
+        contour_es = annotated(orig_bgr, lv_contours[mid_idx])
+    else:
+        cam_mid = cam[cam.shape[0] // 2]
+        cam_resized = cv2.resize(cam_mid, (IMG_SIZE, IMG_SIZE))
+        cam_norm = (cam_resized - cam_resized.min()) / (cam_resized.max() - cam_resized.min() + 1e-8)
+        heatmap_bgr = cv2.applyColorMap(np.uint8(255 * cam_norm), cv2.COLORMAP_JET)
+        overlay_bgr = cv2.addWeighted(orig_bgr, 0.60, heatmap_bgr, 0.40, 0)
+        heatmap_b64 = frame_to_base64_jpeg(heatmap_bgr)
+        overlay_b64 = frame_to_base64_jpeg(overlay_bgr)
+        contour_ed = draw_lv_endocardial_contour(sampled_bgr[0], phase="ED")
+        contour_es = draw_lv_endocardial_contour(orig_bgr, phase="ES")
 
     # Encode all 32 frames for high-speed local cineloop scrubbing
     all_32_frames_b64 = [frame_to_base64_jpeg(f) for f in sampled_bgr]
 
     orig_b64 = frame_to_base64_jpeg(orig_bgr)
-    heatmap_b64 = frame_to_base64_jpeg(heatmap_bgr)
-    overlay_b64 = frame_to_base64_jpeg(overlay_bgr)
     contour_ed_b64 = frame_to_base64_jpeg(contour_ed)
     contour_es_b64 = frame_to_base64_jpeg(contour_es)
 

@@ -4,11 +4,13 @@ ENV OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 ECHONET_
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir torch==2.11.0+cpu torchvision==0.26.0+cpu --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements.txt
-COPY model/final_ef_model.pt model/nnunet_checkpoint_best.pth model/faiss_reference.index model/reference_metadata.json ./model/
+COPY model/final_ef_model.pt model/faiss_reference.index model/reference_metadata.json ./model/
 COPY prepare_assets.py .
 COPY hosted_r3d.py ./
 RUN python prepare_assets.py && python hosted_r3d.py
-COPY hosted_r3d.py app.py hosted.py inference.py lv_mask.py ./
+COPY model/hosted_lv.onnx ./model/
+COPY hosted_lv.py lv_geometry.py app.py hosted.py inference.py lv_mask.py ./
+RUN python -c "import hosted_lv, numpy as np; hosted_lv.segment([np.eye(112, dtype=np.uint8)[:,:,None].repeat(3,2)])"
 RUN useradd --create-home --uid 10001 --user-group echonet && mkdir uploads && chown echonet:echonet uploads
 ENV HOME=/home/echonet USER=echonet
 USER echonet

@@ -625,11 +625,11 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                         ))}
                       </select>
                     ) : (
-                      i === 1 && publicDemo && !s.lvContours ? "Grad-CAM (full frame)" : panes[i]
+                      panes[i]
                     )}
                     {i === 1 && s.lvContours?.some(points => points?.length) && (
                       <button className="lv-switch" aria-label="Toggle estimated LV mask"
-                        aria-pressed={mask !== "Off"} title="Estimated LV cavity · nnU-Net"
+                        aria-pressed={mask !== "Off"} title={publicDemo ? "Estimated LV cavity · LVNet-112" : "Estimated LV cavity · nnU-Net"}
                         onClick={() => setMask(mask === "Off" ? "Outline" : "Off")}>LV mask</button>
                     )}
                     {i < 3 ? (
@@ -667,7 +667,7 @@ export function ClinicalConsole({ s, p, controls, compare, details, xai, notes, 
                     >
                       {i < 2 && (raw[f] ? <ScanFrame frames={raw} frame={f} alt={"Scan frame " + (f + 1)} /> : scan(f))}
                       {i === 1 &&
-                        (heat[f] && (s.lvContours?.[f] || (publicDemo && !s.lvContours)) ? (
+                        (heat[f] && s.lvContours?.[f] ? (
                           <LvMask contours={s.lvContours} frame={f} frames={heat} threshold={threshold} mode={mask} opacity={camVisible ? opacity / 100 : 0}>
                             <img alt="Grad-CAM" src={heat[f]} />
                           </LvMask>

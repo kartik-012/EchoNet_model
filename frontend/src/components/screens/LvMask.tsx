@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useRef } from "react";
-import { publicDemo, type StudyResult } from "../../lib/api";
+import type { StudyResult } from "../../lib/api";
 import { lvFrame, lvPath } from "./lvGeometry";
 
 import { useHeat, paintHeat } from "./heatDisplay";
@@ -61,19 +61,18 @@ export function LvMask({ contours, frame, mode = "Off", split = 0, opacity = 1, 
   // Paint all three layers during the same React commit. A separate tween
   // would leave the prior mask over the new ultrasound, especially at wrap.
   const heat = maps?.[frame];
-  const fullFrame = publicDemo && !contours;
   useLayoutEffect(() => {
-    if ((target || fullFrame) && heat && canvas.current) paintHeat(canvas.current, heat, threshold);
-  }, [target, fullFrame, heat, threshold]);
-  if (!target && !fullFrame) return null;
+    if (target && heat && canvas.current) paintHeat(canvas.current, heat, threshold);
+  }, [target, heat, threshold]);
+  if (!target) return null;
   return <>
     <span className="lv-window" style={{ opacity, clipPath: "inset(0 0 0 " + split + "%)" }}>
-      <span className="lv-crop" style={{ clipPath: fullFrame ? "none" : "url(#" + id + ")" }}>
+      <span className="lv-crop" style={{ clipPath: "url(#" + id + ")" }}>
         {heat ? <canvas ref={canvas} width={112} height={112} aria-label="Grad-CAM"
           style={{width:"100%",height:"100%",display:"block"}} /> : children}
       </span>
     </span>
-    {target && <svg className="lv-mask" viewBox="0 0 112 112" aria-label="Estimated LV cavity" aria-hidden={mode === "Off"}>
+    <svg className="lv-mask" viewBox="0 0 112 112" aria-label="Estimated LV cavity" aria-hidden={mode === "Off"}>
       <defs>
         <clipPath id={id} clipPathUnits="objectBoundingBox">
           <use href={"#" + id + "curve"} transform={"scale(" + 1/112 + ")"} />
@@ -84,6 +83,6 @@ export function LvMask({ contours, frame, mode = "Off", split = 0, opacity = 1, 
         fill={mode === "Filled" ? "#46e3dc" : "none"} fillOpacity=".23" />
       <circle cx={target[0][0]} cy={target[0][1]} r="1.28" fill="#36efc7" stroke="#bbfff4" strokeWidth=".22"
         visibility={mode === "Off" ? "hidden" : "visible"} />
-    </svg>}
+    </svg>
   </>;
 }

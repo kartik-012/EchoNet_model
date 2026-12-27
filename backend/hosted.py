@@ -44,8 +44,8 @@ if os.getenv("FRONTEND_ORIGIN"):
 def hosted_health():
     info = health()
     if os.getenv("ECHONET_LOW_MEMORY"):
-        info.update(segmentation_device=None, runtime="r3d-float32-tiled",
-                    features_active=["R3D-18 LVEF", "32-frame preview", "Full-frame Grad-CAM"])
+        info.update(segmentation_device="cpu", segmentation_model="LVNet-112", runtime="r3d-float32-tiled",
+                    features_active=["R3D-18 LVEF", "32-frame preview", "32-frame LV segmentation", "LV-masked Grad-CAM"])
     return info
 
 
