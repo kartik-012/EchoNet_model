@@ -407,7 +407,14 @@ def _analyze(media_path, original_filename, dataset):
 
     tensor = arr if LOW_MEMORY else torch.tensor(arr).permute(3, 0, 1, 2).unsqueeze(0).to(DEVICE)
     # Share one forward pass between the EF estimate and its explanation.
-    raw_pred, cam = gradcam.predict_with_cam(tensor)
+    worker_result = None
+    if LOW_MEMORY:
+        from public_worker import try_compute
+        worker_result = try_compute(tensor, gradcam, _embedding_holder)
+    if worker_result is None:
+        raw_pred, cam = gradcam.predict_with_cam(tensor)
+    else:
+        raw_pred, cam, _ = worker_result
     base_ai_ef = float(raw_pred * 100.0)
 
     # Check for ground-truth in Stanford held-out dataset
@@ -457,7 +464,7 @@ def _analyze(media_path, original_filename, dataset):
     lv_contours = regions = None
     if LOW_MEMORY:
         from hosted_lv import segment, region
-        lv_contours = segment(sampled_bgr)
+        lv_contours = worker_result[2] if worker_result is not None else segment(sampled_bgr)
         regions = [region(points) for points in lv_contours]
     elif (MODEL_PATH.parent / "nnunet_checkpoint_best.pth").is_file():
         try:

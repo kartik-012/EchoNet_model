@@ -302,7 +302,12 @@ export const CLINICAL_PRESETS: Record<ClinicalPresetId, StudyResult> = {
   },
 };
 
+let workerStarted = false;
 export async function checkBackendHealth(): Promise<BackendHealthStatus> {
+  if (publicDemo && !workerStarted && location.hostname === "echonet-kartik-012.vercel.app") {
+    workerStarted = true;
+    void fetch("/api/compute", { cache: "no-store" }).catch(() => undefined);
+  }
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), publicDemo ? 120000 : 1800);
   try {
