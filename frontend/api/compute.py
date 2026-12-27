@@ -4,6 +4,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import hashlib
 import json
 import sys
+import shutil
 import tempfile
 import threading
 import time
@@ -38,7 +39,10 @@ def prepare():
     from hosted_prefix import export_prefix
     from hosted_lv import network
     cv2.setNumThreads(1)
-    folder = Path(tempfile.mkdtemp())
+    folder = Path(tempfile.gettempdir()) / "echonet-v1"
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir()
     path = folder / "ef.pt"
     arrays = path.with_suffix(".arrays")
     arrays.mkdir()
@@ -103,6 +107,7 @@ class handler(BaseHTTPRequestHandler):
                 result = compute(raw) if raw is not None else {"ready":True}
         except Exception as exc:
             print("compute failure", type(exc).__name__, str(exc)[:160])
-            return self.reply(503, {"error":type(exc).__name__})
+            return self.reply(503, {"error":type(exc).__name__, "errno":getattr(exc,"errno",None),
+                                    "line":exc.__traceback__.tb_next.tb_lineno if exc.__traceback__.tb_next else 0})
         result["ms"] = round((time.monotonic()-start)*1000)
         self.reply(200, result)
