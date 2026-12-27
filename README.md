@@ -101,7 +101,7 @@ Built upon the **Stanford Medicine EchoNet-Dynamic** dataset:
 
 ### Public demo processing
 
-Use only de-identified research videos. Selecting a supported video starts AI processing during preview. The production site uploads videos up to 4 MiB directly to the project's Vercel function in Mumbai. It streams the decoded preview first, then the full report. Larger videos go through Render, which forwards losslessly compressed pixels from all 32 samples to Vercel. The browser associates each stream with its original File object. Run AI Inference displays that file's result.
+Use only de-identified research videos. Selecting a supported video starts AI processing during preview. The production site uploads videos up to 4 MiB directly to the project's Vercel function in Mumbai. It streams the decoded preview first, then the full report. Larger files are compressed losslessly in the browser if possible. Files still over 4 MiB go through Render, which forwards losslessly compressed pixels from all 32 samples to Vercel. The browser associates each stream with its original File object. Run AI Inference displays that file's result.
 
 If streaming fails, the original Render preview and prediction routes remain available. On those routes a single in-memory result can be reused once within 60 seconds if all sampled pixels match. Render can run inference itself if the worker fails. The displayed backend duration excludes network time and browser rendering. Large files, cold starts, competing requests and a slow connection can extend the wait.
 

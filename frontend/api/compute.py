@@ -89,7 +89,14 @@ class handler(BaseHTTPRequestHandler):
             if not 0 < length <= 4194304:
                 return self.reply(413, {"error":"size"})
             start = time.perf_counter()
-            preview, frames = decode(self.rfile.read(length))
+            video = self.rfile.read(length)
+            if self.headers.get("X-Echo-Compression") == "deflate":
+                limit = 50 * 1024 * 1024
+                inflater = zlib.decompressobj()
+                video = inflater.decompress(video, limit + 1)
+                if len(video) > limit or not inflater.eof or inflater.unused_data:
+                    return self.reply(400, {"error":"invalid compressed study"})
+            preview, frames = decode(video)
         except Exception as exc:
             print("decode failure", type(exc).__name__, getattr(exc, "errno", None))
             return self.reply(422, {"error":"decode"})
