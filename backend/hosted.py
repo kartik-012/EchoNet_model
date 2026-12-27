@@ -1,5 +1,6 @@
 """Public demo entry point. Only approved CAMUS cases can be opened without an upload."""
 import asyncio
+import json
 import os
 from pathlib import Path
 
@@ -10,12 +11,12 @@ os.environ["ECHONET_PUBLIC"] = "1"
 if os.getenv("FRONTEND_ORIGIN") == "https://echonet-kartik-012.vercel.app":
     os.environ.setdefault("ECHONET_PUBLIC_WORKER", "1")
 
-from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import File, UploadFile, FastAPI, Request, HTTPException
+from fastapi.responses import StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import MAX_BYTES, health, lifespan, predict, preview_upload, preview, process_echocardiogram
+from app import staged, MAX_BYTES, health, lifespan, predict, preview_upload, preview, process_echocardiogram
 import cv2
 
 # The free CPU quota is shared. Avoid a new pool of OpenCV workers for each
@@ -64,6 +65,31 @@ def hosted_health():
                     runtime="r3d-float32-compiled" if PREFIX_PATH.is_file() else "r3d-float32-tiled",
                     features_active=["R3D-18 LVEF", "32-frame preview", "32-frame LV segmentation", "LV-masked Grad-CAM"])
     return info
+
+
+@app.post("/api/study")
+def upload_study(file: UploadFile = File(...)):
+    # For larger videos keep only the sampled frames after leaving the temporary
+    # directory. No video identifier, persistent upload or second POST is needed.
+    from inference import load_media_frames, frame_to_base64_jpeg, _inference_lock, _analyze
+    metadata = {}
+    with staged(file) as path:
+        metadata["native_preview"] = path.suffix in {".mp4", ".webm", ".mov"}
+        try:
+            decoded = load_media_frames(str(path), metadata)
+        except Exception as exc:
+            raise HTTPException(422, "Cannot decode this video.") from exc
+    frames, count, _ = decoded
+    if count < 32:
+        raise HTTPException(422, "At least 32 frames required.")
+    def stream():
+        yield json.dumps(dict(metadata, bytes=file.size, count=count, model=True, size=112,
+                              still=False, eligible=True, required=32,
+                              frames=[frame_to_base64_jpeg(f) for f in frames])) + "\n"
+        with _inference_lock:
+            result = _analyze(None, "", False, decoded=decoded)
+        yield json.dumps(result, separators=(",", ":")) + "\n"
+    return StreamingResponse(stream(), media_type="application/x-ndjson")
 
 
 app.post("/api/preview")(preview_upload)

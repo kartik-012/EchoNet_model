@@ -322,7 +322,7 @@ def _decode_media(media_path: str, metadata=None):
     if total_frames == 0:
         raise RuntimeError("Media contains zero readable video frames.")
 
-    if metadata is not None and metadata["fps"] and total_frames <= 900:
+    if metadata is not None and not metadata.pop("native_preview", False) and metadata["fps"] and total_frames <= 900:
         # Preview only. Preserve the full cadence even for AVI codecs that
         # browsers cannot decode. Longer clips retain the sampled frame player.
         import tempfile
@@ -395,12 +395,12 @@ def process_echocardiogram(media_path: str, original_filename: str = "", *, data
         return _analyze(media_path, original_filename, dataset)
 
 
-def _analyze(media_path, original_filename, dataset):
+def _analyze(media_path, original_filename, dataset, *, decoded=None):
     start_time = time.perf_counter()
     _, gradcam = get_model()
     gt_map = get_ground_truth_map()
 
-    sampled_bgr, raw_frame_count, media_type = load_media_frames(media_path, reuse_preview=True)
+    sampled_bgr, raw_frame_count, media_type = decoded or load_media_frames(media_path, reuse_preview=True)
 
     rgb_frames = [cv2.cvtColor(f, cv2.COLOR_BGR2RGB) for f in sampled_bgr]
     arr = np.array(rgb_frames, dtype=np.float32) / 255.0

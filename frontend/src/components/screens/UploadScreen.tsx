@@ -242,9 +242,9 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
       const body=new FormData();body.append("file",next);setProgress(0);request.send(body);
     };
     if (publicDemo && location.hostname === "echonet-kartik-012.vercel.app" &&
-        next.size <= 4 * 1024 * 1024 && /\.(mp4|mov|avi|webm|mkv)$/i.test(next.name)) {
+        /\.(mp4|mov|avi|webm|mkv)$/i.test(next.name)) {
       setProgress(0);
-      pending.current = startStudy(next, preview => {
+      pending.current = startStudy(next, apiOrigin, preview => {
         setProgress(100);
         setUploaded(preview);
       }, serverPreview);

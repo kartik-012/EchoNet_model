@@ -3,14 +3,17 @@ import type { Preview } from "../components/screens/StudyViewer";
 // A file object belongs to a single selection. Never match by filename or size.
 const studies = new WeakMap<File, Promise<Record<string, unknown> | null>>();
 
-export function startStudy(file: File, show: (preview: Preview) => void, fallback: () => void) {
+export function startStudy(file: File, origin: string, show: (preview: Preview) => void, fallback: () => void) {
+  const direct = file.size <= 4 * 1024 * 1024;
+  const form = new FormData();
+  form.append("file", file);
   const controller = new AbortController();
   let shown = false;
-  const timer = window.setTimeout(() => controller.abort("timeout"), 20000);
+  const timer = window.setTimeout(() => controller.abort("timeout"), direct ? 20000 : 150000);
   const result = (async () => {
-    const response = await fetch("/api/compute", {
-      method: "POST", body: file, signal: controller.signal, cache: "no-store",
-      headers: { "X-Echo-Study": "1", "Content-Type": "application/octet-stream" },
+    const response = await fetch(direct ? "/api/compute" : origin + "/api/study", {
+      method: "POST", body: direct ? file : form, signal: controller.signal, cache: "no-store",
+      headers: direct ? { "X-Echo-Study": "1", "Content-Type": "application/octet-stream" } : undefined,
     });
     if (!response.ok || !response.body) throw new Error("Unavailable");
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
