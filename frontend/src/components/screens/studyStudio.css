@@ -38,6 +38,18 @@
 .study-page .studio-study h2:before {
   display: none;
 }
+.study-page .studio-study .study-cases > .case-heading {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.study-page .studio-study .case-heading small {
+  margin: .35em 0 0;
+  text-transform: none;
+  letter-spacing: .01em;
+  font-size: max(11px, .74em);
+  line-height: 1.35;
+}
+.study-page .studio-study .case-heading a:hover {text-decoration: underline}
 .study-page .studio-study .study-cases > button {
   display: flex;
   align-items: center;
@@ -479,12 +491,21 @@
     font-weight: 580;
   }
   .study-page .studio-study.staged .study-cases > button {
-    padding: 0.35em;
+    padding: 0.35em 0.6em;
     gap: 0.75em;
+    overflow: hidden;
   }
   .study-page .studio-study.staged .study-cases > button img {
-    width: 33%;
-    max-width: 35%;
+    width: 27%;
+    max-width: 6em;
+    min-height: 0;
+  }
+  .study-page .studio-study.staged .study-cases > button span {
+    font-size: .96em;
+  }
+  .study-page .studio-study.staged .study-cases > button small {
+    white-space: nowrap;
+    font-size: .82em;
   }
   .study-page .studio-study.staged .study-checks {
     grid-area: 5/2/6/3;
@@ -656,6 +677,7 @@
   }
   .study-page .studio-study.staged .study-cases > button {
     height: auto;
+    align-self: stretch;
     flex-direction: column;
     padding: 0.42em;
     gap: 0.4em;
@@ -667,8 +689,19 @@
     height: 54px;
     max-width: none;
   }
+  .study-page .studio-study.staged .study-cases > button span {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
   .study-page .studio-study.staged .study-cases > button small {
-    display: none;
+    display: block;
+    font-size: 11px;
+  }
+  .study-page .studio-study.staged .study-cases > button strong {
+    display: block;
+    font-size: 13px;
   }
   .study-page .studio-study .study-view:not(.expanded) .cine-screen {
     background: black;

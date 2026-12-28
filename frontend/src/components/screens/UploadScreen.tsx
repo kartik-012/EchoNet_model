@@ -432,15 +432,21 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
         <p>Stage 02 · Apical four-chamber study</p>
       </div>
       <div className="study-cases" data-no-swipe="true" role="group" aria-label="Reference cases">
-        <h2>Reference cases</h2>
-        {publicDemo && <small>CAMUS · A4C half cycles · <a href="/references/LICENSE.txt" target="_blank" rel="noreferrer" style={{color:"inherit"}}>Leclerc et al. · CC BY-NC-SA 4.0</a></small>}
+        <div className="case-heading">
+          <h2>Reference cases</h2>
+          {publicDemo && <small>CAMUS · A4C half cycles · <a href="/references/LICENSE.txt" target="_blank" rel="noreferrer" style={{color:"inherit"}}>Leclerc et al. · CC BY-NC-SA 4.0</a></small>}
+        </div>
         {cases.map(item => <motion.button type="button" key={item.id} disabled={!publicDemo && failed.includes(item.file)} onPointerEnter={()=>setHoverCase(item.file)} onPointerLeave={()=>setHoverCase("")}
-          title={item.name+" · Reference LVEF "+item.ef+"%"} aria-pressed={source===item.file} onClick={() => select(item.file)}
+          aria-label={item.name+", reference LVEF "+item.ef+"%"} aria-pressed={source===item.file} onClick={() => select(item.file)}
           whileTap={reduced ? undefined : {scale:0.975}} transition={{type:"spring",stiffness:320,damping:24}}
           >
           {previews[item.file] ? <CaseLoop frames={previews[item.file].frames} active={!reduced && visible && hoverCase===item.file}/> : <Film />}
           <i style={{background:efBand(+item.ef).color}}/>
-          <span>{staged&&item.id==="normal"?"Normal":item.name}{failed.includes(item.file) ? <small>{publicDemo ? "Retry preview" : "Local video unavailable"}</small> : staged&&<small>{{normal:"Preserved LV systolic function",borderline:"Mild LV systolic dysfunction",reduced:"Severely reduced LV function"}[item.id]}</small>}</span>
+          <span>
+            {staged && item.id === "normal" ? "Normal" : item.name}
+            {failed.includes(item.file) ? <small>{publicDemo ? "Retry preview" : "Local video unavailable"}</small>
+              : staged && <small>Reference LVEF <strong style={{color:efBand(+item.ef).color}}>{item.ef}%</strong></small>}
+          </span>
           <b className="ref-value" style={{color:efBand(+item.ef).color}}>{item.ef}%</b><ChevronRight className="case-arrow"/>
           {source===item.file&&<motion.div className="selection-mark" layoutId="study-selection"/>}
           <em/>
