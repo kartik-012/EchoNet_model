@@ -1,103 +1,169 @@
-import { useEffect, useRef } from "react";
-import { CatmullRomCurve3, Vector3 } from "three";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownLeft, ArrowUpRight, Pause, Play } from "lucide-react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { createHeart, flowPainter } from "./heartCycle";
 
-// Coordinates in the square cutaway artwork. Depth is relative to its image plane.
-const paths = [
-  [
-    [281, 147, 0],
-    [254, 163, 6],
-    [251, 197, 10],
-    [260, 246, 5],
-    [238, 307, 0],
-  ],
-  [
-    [236, 271, 0],
-    [228, 209, 2],
-    [199, 163, 4],
-    [190, 116, 6],
-    [211, 69, 8],
-    [252, 56, 3],
-    [276, 78, 0],
-  ],
-].map((points) => new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z))));
+// Slow illustrative cycle, independent of the study's EF or measured frame rate.
+const filling = 820;
+const cycle = 1380;
+const ease = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, x)));
+function contraction(ms: number) {
+  if (ms >= filling) return ease((ms - filling) / 465);
+  // Rapid early filling, a short plateau and a smaller atrial contribution.
+  return 1 - 0.82 * ease(ms / 395) - 0.18 * ease((ms - 595) / 225);
+}
 
-export function FlowHeart({ pumping, active, paused }: { pumping: boolean; active: boolean; paused: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const clock = useRef(0);
+export function FlowHeart({ active }: { active: boolean }) {
   const reduced = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const [pumping, setPumping] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
+  const surface = useRef<HTMLCanvasElement>(null);
+  const flow = useRef<HTMLCanvasElement>(null);
+  const leader = useRef<SVGPathElement>(null);
+  const dot = useRef<SVGCircleElement>(null);
+  const select = useRef<(pump: boolean) => void>(() => {});
+  const clock = useRef({ ms: 0, strength: 1, mix: 0, travel: 0.12, pump: false });
+  const running = active && !paused && !reduced;
+  const animate = useRef<() => void>(() => {});
+  const run = useRef(running);
+
   useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (!ctx || !active) return;
-    const curve = paths[Number(pumping)];
-    const point = new Vector3(),
-      tangent = new Vector3();
-    let id = 0;
-    let last = performance.now();
-    const draw = (time: number) => {
-      if (!paused && !reduced) clock.current += Math.min(time - last, 50);
-      last = time;
-      const now = clock.current;
-      ctx.setTransform(2, 0, 0, 2, 0, 0);
-      ctx.clearRect(0, 0, 420, 420);
-      ctx.strokeStyle = "#78f6ffb3";
-      ctx.shadowColor = pumping ? "#ff8db1" : "#49deff";
-      ctx.shadowBlur = 9;
-      ctx.beginPath();
-      for (let i = 0; i <= 80; i++) {
-        curve.getPointAt(i / 80, point);
-        ctx.lineTo(point.x, point.y);
-      }
-      ctx.stroke();
-      for (let i = 0; i < 63; i++) {
-        const arrow = i < 3;
-        const t = (now / 2150 + (arrow ? i / 3 : i * 0.618) + 0.12) % 1;
-        curve.getPointAt(t, point);
-        curve.getTangentAt(t, tangent);
-        const angle = i * 4.1 + t * 8;
-        const radius = arrow ? 0 : (3 + (i % 8)) * Math.sin(t * Math.PI);
-        const offset = Math.cos(angle) * radius;
-        const scale = 120 / (120 - point.z - radius * Math.sin(angle));
-        ctx.save();
-        ctx.translate(
-          210 + (point.x - 210) * scale - tangent.y * offset,
-          210 + (point.y - 210) * scale + tangent.x * offset,
-        );
-        ctx.rotate(Math.atan2(tangent.y, tangent.x));
-        ctx.scale(scale, scale);
-        ctx.globalAlpha = Math.min(1, t * 9, (1 - t) * 9) * (arrow ? 1 : 0.6);
-        ctx.fillStyle = arrow ? "#ffffff" : pumping ? "#ffb0cc" : "#60fcff";
-        ctx.beginPath();
-        if (arrow) {
-          ctx.moveTo(7, 0);
-          ctx.lineTo(-5, 5);
-          ctx.lineTo(-3, 0);
-          ctx.lineTo(-5, -5);
-        } else ctx.arc(0, 0, scale, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      if (!reduced && !paused) id = requestAnimationFrame(draw);
+    run.current = running;
+    animate.current();
+  }, [running]);
+
+  useEffect(() => {
+    const img = image.current,
+      canvas = surface.current,
+      ctx = flow.current?.getContext("2d");
+    if (!loaded || !img || !canvas || !ctx) return;
+    const paint = flowPainter(ctx);
+    const state = clock.current;
+    let heart: ReturnType<typeof createHeart> = null;
+    try {
+      heart = createHeart(canvas, img);
+    } catch {
+      /* Retain the cutaway on non-WebGL devices. */
+    }
+    const syncSurface = () => {
+      img.hidden = !!heart && !heartLost;
+      canvas.hidden = !img.hidden;
     };
-    draw(reduced ? 0 : performance.now());
-    return () => cancelAnimationFrame(id);
-  }, [pumping, active, reduced, paused]);
+    let heartLost = false;
+    syncSurface();
+    let frame = 0,
+      last = 0;
+    function draw(time: number) {
+      const dt = last ? Math.max(0, Math.min(time - last, 64)) : 0;
+      last = time;
+      state.ms = (state.ms + dt) % cycle;
+      const pump = state.ms >= filling;
+      if (state.pump !== pump) {
+        state.pump = pump;
+        setPumping(pump);
+      }
+      const target = contraction(state.ms);
+      const blend = 1 - Math.exp(-dt / 35);
+      state.strength += (target - state.strength) * blend;
+      state.mix += (Number(pump) - state.mix) * blend;
+      state.travel = (state.travel + dt * (0.00094 + 0.00054 * state.mix)) % 1;
+      const force = state.strength;
+      if (heart && !heartLost) heart.draw(force);
+      else img!.style.transform = "scale(" + (1 - 0.04 * force) + ")";
+      const [x, y] = paint(state.mix, state.travel, force);
+      leader.current?.setAttribute("d", "M" + x + " " + y + " L359 204 H423");
+      dot.current?.setAttribute("cx", String(x));
+      dot.current?.setAttribute("cy", String(y));
+      if (run.current && !document.hidden) frame = requestAnimationFrame(draw);
+    }
+    function restart() {
+      cancelAnimationFrame(frame);
+      last = 0;
+      if (!document.hidden) draw(performance.now());
+    }
+    const lost = () => {
+      heartLost = true;
+      syncSurface();
+      restart();
+    };
+    const restored = () => {
+      heartLost = false;
+      syncSurface();
+      restart();
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
+    document.addEventListener("visibilitychange", restart);
+    animate.current = restart;
+    select.current = (pump) => {
+      state.ms = (pump ? filling : 0) + (run.current ? 0 : 275);
+      if (!run.current) {
+        state.strength = contraction(state.ms);
+        state.mix = Number(pump);
+      }
+      restart();
+    };
+    restart();
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", restart);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+      heart?.dispose();
+      img.hidden = false;
+      animate.current = () => {};
+      select.current = () => {};
+    };
+  }, [loaded]);
+
   return (
-    <figure className="ps-figure" data-pump={pumping} data-paused={paused}>
-      <div className="ps-heart flow-heart">
-        <img alt="Illustrative cutaway of the heart" src="/models/ventricle.png" />
-        <i />
-        <canvas ref={ref} width="840" height="840" aria-hidden="true" />
-        <svg viewBox="0 0 420 420" aria-hidden="true">
-          <path d="M268 261 L359 204 H423" stroke="#e7dcff" strokeWidth="1.25" fill="none" />
-          <circle cx="268" cy="261" r="4" fill="white" />
-        </svg>
-        <div className="ps-caption">
-          <span>Illustration</span>
-          <b>Left ventricle</b>
-          <small aria-live="polite">{pumping ? "Blood flows out to the body." : "Blood fills the chamber."}</small>
+    <>
+      <figure
+        className="ps-figure"
+        data-pump={pumping}
+        data-paused={!running}
+        aria-label="Illustration of the left ventricle filling and pumping"
+      >
+        <div className="ps-heart flow-heart">
+          <img
+            ref={image}
+            onLoad={() => setLoaded(true)}
+            alt="Illustrative cutaway of the heart"
+            src="/models/ventricle.png"
+          />
+          <canvas className="ps-mesh" ref={surface} width="1000" height="1000" aria-hidden="true" />
+          <canvas ref={flow} width="840" height="840" aria-hidden="true" />
+          <svg viewBox="0 0 420 420" aria-hidden="true">
+            <path ref={leader} d="M268 261 L359 204 H423" stroke="#e7dcff" strokeWidth="1.25" fill="none" />
+            <circle ref={dot} cx="268" cy="261" r="4" fill="white" />
+          </svg>
+          <div className="ps-caption">
+            <span>Illustration</span>
+            <b>Left ventricle</b>
+            <small>{pumping ? "Blood flows out to the body." : "Blood fills the chamber."}</small>
+          </div>
         </div>
+      </figure>
+      <div className="ps-controls" role="group" aria-label="Illustrated blood flow">
+        <button aria-pressed={!pumping} onClick={() => select.current(false)}>
+          <ArrowDownLeft /> Filling
+        </button>
+        <button aria-pressed={pumping} onClick={() => select.current(true)}>
+          <ArrowUpRight /> Pumping
+        </button>
+        {!reduced && (
+          <button
+            className="ps-play"
+            aria-label={paused ? "Resume blood flow" : "Pause blood flow"}
+            title={paused ? "Resume blood flow" : "Pause blood flow"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play /> : <Pause />}
+          </button>
+        )}
       </div>
-    </figure>
+    </>
   );
 }

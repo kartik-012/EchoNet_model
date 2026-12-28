@@ -13,7 +13,7 @@ async function pack(file: File, signal: AbortSignal): Promise<Blob | null> {
   // Byte differences compress adjacent grayscale channels in raw AVI files.
   // The worker reverses this before decoding the original container.
   let previous = 0;
-  const delta = new TransformStream<Uint8Array, Uint8Array>({
+  const delta = new TransformStream<Uint8Array<ArrayBuffer>, BufferSource>({
     transform(chunk, output) {
       for (let i = 0; i < chunk.length; i++) {
         const value = chunk[i];

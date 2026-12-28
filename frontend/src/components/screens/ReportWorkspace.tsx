@@ -15,8 +15,6 @@ import {
   Film,
   Info,
   HeartPulse,
-  ArrowDownLeft,
-  ArrowUpRight,
   FlaskConical,
   Link2,
   Layers,
@@ -353,8 +351,6 @@ export function DashboardScreen({
   const [linked, link] = useState(true),
     [pending, busy] = useState(false),
     [error, fail] = useState("");
-  const [pump, phase] = useState(true);
-  const [paused, setPaused] = useState(false);
   const run = active && !confirm && ["Clinical", "Grad-CAM", "Compare"].includes(mode);
   const p = usePlayer(run, s.cineloopFrames?.length || 32),
     q = usePlayer(run && mode === "Compare" && !linked && !!compare, compare?.cineloopFrames?.length || 32);
@@ -829,16 +825,8 @@ export function DashboardScreen({
                 </div>
                 <div className="ps-anatomy">
                   <Recovery label="Flow illustration">
-                    <FlowHeart pumping={pump} active={active} paused={paused}/>
+                    <FlowHeart active={active}/>
                   </Recovery>
-                  <div className="ps-controls" role="group" aria-label="Illustrated blood flow">
-                    <button aria-pressed={!pump} onClick={() => phase(false)}><ArrowDownLeft/> Filling</button>
-                    <button aria-pressed={pump} onClick={() => phase(true)}><ArrowUpRight/> Pumping</button>
-                    {!reduced && <button className="ps-play" aria-label={paused ? "Resume blood flow" : "Pause blood flow"}
-                      title={paused ? "Resume blood flow" : "Pause blood flow"} onClick={() => setPaused(!paused)}>
-                      {paused ? <Play/> : <Pause/>}
-                    </button>}
-                  </div>
                 </div>
               </section>
               <aside className="ps-note">
