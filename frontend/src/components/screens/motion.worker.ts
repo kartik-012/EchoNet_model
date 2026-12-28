@@ -2,28 +2,31 @@ import { motionEnergy } from "./motionEnergy";
 
 self.onmessage = async ({ data: frames }: MessageEvent<string[]>) => {
   try {
+    // Decode all sampled frames in parallel (much faster than serial atob + await).
+    const bitmaps = await Promise.all(
+      frames.map(async (src) => {
+        const blob = await fetch(src).then((r) => r.blob());
+        return createImageBitmap(blob);
+      }),
+    );
+    if (!bitmaps.length) {
+      self.postMessage({ motion: [], energy: [] });
+      return;
+    }
+    const { width, height } = bitmaps[0];
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
     const measure = motionEnergy();
     const motion: ImageData[] = [];
     const energy: number[] = [];
-    let canvas: OffscreenCanvas | undefined;
-    for (const src of frames) {
-      const encoded = src.split(",")[1];
-      const binary = atob(encoded);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      const image = await createImageBitmap(new Blob([bytes], {type:"image/jpeg"}));
-      const { width, height } = image;
-      canvas ??= new OffscreenCanvas(width, height);
-      const ctx = canvas.getContext("2d", {willReadFrequently:true})!;
+    for (const image of bitmaps) {
       ctx.drawImage(image, 0, 0);
       image.close();
       const data = ctx.getImageData(0, 0, width, height);
       energy.push(measure(data));
-      // The color map is already at display precision. Transfer its storage
-      // directly instead of allocating a GPU surface for each sampled frame.
       motion.push(data);
     }
-    self.postMessage({ motion, energy }, {transfer:motion.map(frame => frame.data.buffer)});
+    self.postMessage({ motion, energy }, { transfer: motion.map((frame) => frame.data.buffer) });
   } catch {
     self.postMessage(null);
   }
