@@ -322,7 +322,10 @@ def _decode_media(media_path: str, metadata=None):
     if total_frames == 0:
         raise RuntimeError("Media contains zero readable video frames.")
 
-    if metadata is not None and not metadata.pop("native_preview", False) and metadata["fps"] and total_frames <= 900:
+    # Skip slow software VP80 WebM transcoding on the public CPU host and for
+    # browser-native formats (.mp4, .webm, .mov) that play locally via blob URLs.
+    needs_transcode = not public and ext not in {".mp4", ".webm", ".mov"}
+    if needs_transcode and metadata is not None and not metadata.pop("native_preview", False) and metadata["fps"] and total_frames <= 900:
         # Preview only. Preserve the full cadence even for AVI codecs that
         # browsers cannot decode. Longer clips retain the sampled frame player.
         import tempfile
