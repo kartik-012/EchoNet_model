@@ -154,8 +154,8 @@ def get_faiss_resources():
             return None, None
     return None, None
 
-def frame_to_base64_jpeg(frame_bgr):
-    _, buffer = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+def frame_to_base64_jpeg(frame_bgr, quality=82):
+    _, buffer = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
     b64 = base64.b64encode(buffer).decode("utf-8")
     return f"data:image/jpeg;base64,{b64}"
 
