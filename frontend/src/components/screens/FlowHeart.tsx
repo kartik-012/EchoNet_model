@@ -22,8 +22,9 @@ const paths = [
   ],
 ].map((points) => new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z))));
 
-export function FlowHeart({ pumping, active }: { pumping: boolean; active: boolean }) {
+export function FlowHeart({ pumping, active, paused }: { pumping: boolean; active: boolean; paused: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const clock = useRef(0);
   const reduced = useReducedMotion();
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
@@ -32,7 +33,11 @@ export function FlowHeart({ pumping, active }: { pumping: boolean; active: boole
     const point = new Vector3(),
       tangent = new Vector3();
     let id = 0;
-    const draw = (now: number) => {
+    let last = performance.now();
+    const draw = (time: number) => {
+      if (!paused && !reduced) clock.current += Math.min(time - last, 50);
+      last = time;
+      const now = clock.current;
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.clearRect(0, 0, 420, 420);
       ctx.strokeStyle = "#78f6ffb3";
@@ -72,23 +77,26 @@ export function FlowHeart({ pumping, active }: { pumping: boolean; active: boole
         ctx.fill();
         ctx.restore();
       }
-      if (!reduced) id = requestAnimationFrame(draw);
+      if (!reduced && !paused) id = requestAnimationFrame(draw);
     };
     draw(reduced ? 0 : performance.now());
     return () => cancelAnimationFrame(id);
-  }, [pumping, active, reduced]);
+  }, [pumping, active, reduced, paused]);
   return (
-    <figure data-pump={pumping}>
-      <div className="ventricle flow-heart">
+    <figure className="ps-figure" data-pump={pumping} data-paused={paused}>
+      <div className="ps-heart flow-heart">
         <img alt="Illustrative cutaway of the heart" src="/models/ventricle.png" />
         <i />
         <canvas ref={ref} width="840" height="840" aria-hidden="true" />
         <svg viewBox="0 0 420 420" aria-hidden="true">
-          <path d="M268 261 L385 208 H413" stroke="#e7dcff" strokeWidth="1.25" fill="none" />
+          <path d="M268 261 L359 204 H423" stroke="#e7dcff" strokeWidth="1.25" fill="none" />
           <circle cx="268" cy="261" r="4" fill="white" />
         </svg>
-        <b>Left ventricle</b>
-        <small>Illustration · {pumping ? "Blood exits the chamber" : "The chamber fills"}</small>
+        <div className="ps-caption">
+          <span>Illustration</span>
+          <b>Left ventricle</b>
+          <small aria-live="polite">{pumping ? "Blood flows out to the body." : "Blood fills the chamber."}</small>
+        </div>
       </div>
     </figure>
   );

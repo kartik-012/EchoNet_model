@@ -1,6 +1,6 @@
 import { Recovery } from "../Recovery";
 import { apiOrigin, publicDemo } from "../../lib/api";
-import { efBand } from "../../lib/lvef";
+import { efBand, efBands, efGuide } from "../../lib/lvef";
 import React, { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -14,7 +14,9 @@ import {
   Boxes,
   Film,
   Info,
-  Minimize2,
+  HeartPulse,
+  ArrowDownLeft,
+  ArrowUpRight,
   FlaskConical,
   Link2,
   Layers,
@@ -36,6 +38,7 @@ import { ClinicalConsole, ReportPreparation } from "./ClinicalConsole";
 import { LvMask, ScanFrame, type MaskStyle } from "./LvMask";
 import { FlowHeart } from "./FlowHeart";
 import "./readout.css";
+import "./patientSummary.css";
 import "./review.css";
 import { ExportReport } from "./ExportReport";
 
@@ -351,6 +354,7 @@ export function DashboardScreen({
     [pending, busy] = useState(false),
     [error, fail] = useState("");
   const [pump, phase] = useState(true);
+  const [paused, setPaused] = useState(false);
   const run = active && !confirm && ["Clinical", "Grad-CAM", "Compare"].includes(mode);
   const p = usePlayer(run, s.cineloopFrames?.length || 32),
     q = usePlayer(run && mode === "Compare" && !linked && !!compare, compare?.cineloopFrames?.length || 32);
@@ -482,7 +486,9 @@ export function DashboardScreen({
             <div>
               <h1>{views[mode]}</h1>
               {mode === "Clinical" && <span className="cc-status">{demo ? "Demo" : "Complete"}</span>}
-              {mode === "Grad-CAM" ? (
+              {mode === "Patient view" ? (
+                <small title={title(s)}>{title(s)} · {demo ? "Demo study" : "Echocardiogram"}</small>
+              ) : mode === "Grad-CAM" ? (
                 <small title={title(s)}>
                   {demo ? "Demo overlay" : "3D Grad-CAM"}　·　{title(s)}
                 </small>
@@ -534,7 +540,7 @@ export function DashboardScreen({
                           />
                         )}
                         <span className="view-toggle-label">
-                          {mode === "Clinical" && (tabMode === "Clinical" ? <ScanLine /> : <Activity />)}
+                          {(tabMode === "Clinical" ? <ScanLine /> : <Activity />)}
                           {tabMode}
                         </span>
                       </button>
@@ -792,32 +798,53 @@ export function DashboardScreen({
           )}
           {mode === "Patient view" && (
             <>
-              <div className="patient">
-                <div>
-                  <strong style={{color: efBand(s.lvef).color, background: "none"}}>{pct(s)}</strong>
-                  <h2>{demo ? "Demo ejection fraction" : "Estimated ejection fraction"}</h2>
-                  <h3 style={{color: efBand(s.lvef).color}}>{efBand(s.lvef).label} · {efBand(s.lvef).range}</h3>
-                  {s.actualEf != null && (
-                    <small>
-                      <span style={{color:efBand(s.actualEf).color}}>Reference {s.actualEf}%</span> · Difference of {discrepancy(s)}
-                    </small>
-                  )}
-                  <p>This estimate describes how much blood leaves the left ventricle with each beat.</p>
-                  <div className="lab-actions">
-                    <button aria-pressed={!pump} onClick={() => phase(false)}>
-                      <Minimize2 /> Filling
-                    </button>
-                    <button aria-pressed={pump} onClick={() => phase(true)}>
-                      <Play /> Pumping
-                    </button>
+              <section className="ps-layout" style={{ "--estimate": efBand(s.lvef).color } as React.CSSProperties}>
+                <div className="ps-result">
+                  <h2><HeartPulse aria-hidden="true" /> {demo ? "Demo" : "Estimated"} ejection fraction</h2>
+                  <div className="ps-number">
+                    <strong>{s.lvef.toFixed(1)}<span>%</span></strong>
+                    <span className="ps-band">{efBand(s.lvef).label}</span>
+                  </div>
+                  <p className="ps-explain">
+                    With each beat, your left ventricle pumps out an estimated <b>{pct(s)}</b> of the blood it holds when full.
+                  </p>
+                  <div className="ps-guide">
+                    <div className="ps-scale-title">LVEF guide <span>Typical range <b>50–70%</b></span></div>
+                    <div className="ps-scale" role="img" aria-label={pct(s) + ". " + efGuide} title={efGuide}>
+                      {efBands.map((band, i) => <i key={band.to} style={{
+                        flex: band.to - (efBands[i-1]?.to ?? 0), background: band.color,
+                      }} />)}
+                      <span className="ps-marker" style={{left: Math.min(100, Math.max(0, s.lvef))+"%"}} />
+                    </div>
+                    <div className="ps-ticks" aria-hidden="true">
+                      {[0, ...efBands.map(b => b.to)].map(t => <span key={t} style={{left:t+"%"}}>{t}%</span>)}
+                    </div>
+                  </div>
+                  {s.actualEf != null && <div className="ps-ref">Reference <b>{s.actualEf}%</b> · Difference <b>{discrepancy(s)}</b></div>}
+                  {s.cineloopFrames?.length ? <button type="button" className="ps-study" onClick={() => setMode("Clinical")}>
+                    <img alt="" src={s.cineloopFrames[0]} />
+                    <span>Review your scan<small>{s.cineloopFrames.length} frames · Clinical view</small></span>
+                    <ChevronRight />
+                  </button> : null}
+                </div>
+                <div className="ps-anatomy">
+                  <Recovery label="Flow illustration">
+                    <FlowHeart pumping={pump} active={active} paused={paused}/>
+                  </Recovery>
+                  <div className="ps-controls" role="group" aria-label="Illustrated blood flow">
+                    <button aria-pressed={!pump} onClick={() => phase(false)}><ArrowDownLeft/> Filling</button>
+                    <button aria-pressed={pump} onClick={() => phase(true)}><ArrowUpRight/> Pumping</button>
+                    {!reduced && <button className="ps-play" aria-label={paused ? "Resume blood flow" : "Pause blood flow"}
+                      title={paused ? "Resume blood flow" : "Pause blood flow"} onClick={() => setPaused(!paused)}>
+                      {paused ? <Play/> : <Pause/>}
+                    </button>}
                   </div>
                 </div>
-                <Recovery label="Flow illustration"><FlowHeart pumping={pump} active={active} /></Recovery>
-              </div>
-              <div className="surface notice">
-                <Info /> {demo ? "This is a demonstration." : "This is a research estimate."} Discuss your
-                results with a clinician.
-              </div>
+              </section>
+              <aside className="ps-note">
+                <Info aria-hidden="true" />
+                <span><b>{demo ? "Demo study" : "Research estimate"}</b> Review this result with a clinician. Ejection fraction alone cannot establish a diagnosis.</span>
+              </aside>
             </>
           )}
           {mode === "Export PDF" && (
