@@ -1,11 +1,11 @@
 import { startStudy } from "../../lib/directStudy";
-import { apiOrigin, publicDemo } from "../../lib/api";
+import { apiOrigin, checkBackendHealth, fetchBackendSamples, publicDemo, type ClinicalPresetId } from "../../lib/api";
+import { extractLocalPreview } from "../../lib/localPreview";
 import { efBand } from "../../lib/lvef";
 import React, { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { ArrowRight, ChevronRight, CircleCheck, CircleAlert, ClipboardCheck, Cpu, FileVideo, Film, FolderOpen, Frame, HardDrive, Layers, LoaderCircle, Repeat, Info } from "lucide-react";
-import { fetchBackendSamples, type ClinicalPresetId } from "../../lib/api";
 import { StudyViewer, type Preview } from "./StudyViewer";
 import "./study.css";
 import "./studyStudio.css";
@@ -141,6 +141,7 @@ function CaseLoop({frames, active}:{frames:string[];active:boolean}) {
 export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScreenProps) {
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<{abort(): void} | null>(null);
+  const previewToken = useRef(0);
   const [source,setSource] = useState<File|string|null>(null);
   const [browse,setBrowse]=useState(false);
   const [samples,setSamples] = useState<string[]>([]);
@@ -177,7 +178,8 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
 
   useEffect(() => {
     const controller = new AbortController();
-    if (!publicDemo) fetchBackendSamples().then(items => {if (!controller.signal.aborted) setSamples(items);});
+    if (publicDemo) void checkBackendHealth();
+    else fetchBackendSamples().then(items => {if (!controller.signal.aborted) setSamples(items);});
     cases.forEach(({file}) => {
       referencePreview(file).then(result => {
         if (!controller.signal.aborted) setPreviews(prev => ({...prev,[file]:result}));
@@ -195,7 +197,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
     return () => controller.abort();
   },[source,preset,retry]);
 
-  useEffect(() => () => pending.current?.abort(),[]);
+  useEffect(() => () => { previewToken.current++; pending.current?.abort(); },[]);
   function runInference() {
     if (leaving || !ready || !canRun || grid.current?.closest("[inert]")) return;
     onProceedToProcessing(preset?.id ?? "normal",name,file,file ? null : name,data?.frames??[],data?.fps);
@@ -220,6 +222,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
     }else setSlide(undefined);
     setReplacement(null);
     pending.current?.abort();
+    const token = ++previewToken.current;
     if (typeof next === "string" && failed.includes(next)) {
       setFailed(prev => prev.filter(item => item !== next));
       setRetry(n => n+1);
@@ -233,13 +236,15 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
       setError(next.size ? "Trim the study to 50 MB or less." : "Empty file. Choose a readable study.");return;
     }
     const serverPreview = () => {
+      if (token !== previewToken.current) return;
       const request = new XMLHttpRequest();
       pending.current = request;
       request.open("POST",apiOrigin + "/api/preview");
       request.responseType="json";
-      request.upload.onprogress = e => {if (e.lengthComputable) setProgress(Math.round(e.loaded/e.total*100));};
-      request.onerror = () => setError("Server unreachable. Check the connection and retry.");
+      request.upload.onprogress = e => {if (e.lengthComputable && token === previewToken.current) setProgress(Math.round(e.loaded/e.total*100));};
+      request.onerror = () => {if (token === previewToken.current) setError("Server unreachable. Check the connection and retry.");};
       request.onload = () => {
+        if (token !== previewToken.current) return;
         if (request.status!==200 || !request.response?.frames?.length) {
           setError(request.response?.detail || unavailable);return;
         }
@@ -254,7 +259,19 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
         setProgress(100);
         setUploaded(preview);
       }, serverPreview);
-    } else serverPreview();
+      return;
+    }
+    // Try instant hardware-accelerated browser extraction first for MP4/WebM/MOV.
+    // Falls back cleanly to POST /api/preview for AVI/MKV or unsupported codecs.
+    void extractLocalPreview(next).then(local => {
+      if (token !== previewToken.current) return;
+      if (local) {
+        setProgress(undefined);
+        setUploaded(local);
+      } else {
+        serverPreview();
+      }
+    });
   };
 
   useEffect(()=>{
@@ -476,6 +493,7 @@ export function UploadScreen({onProceedToProcessing,leaving,visible}:UploadScree
           <button type="button" disabled={transitioning || leaving} onClick={()=>{
             setQueuedCase(undefined);
             if (preview) { setReplacement("closing"); return; }
+            previewToken.current++;
             pending.current?.abort();
             pending.current = null;
             setSource(null);
