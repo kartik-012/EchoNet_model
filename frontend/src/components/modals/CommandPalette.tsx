@@ -114,7 +114,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: "modal-about",
-        label: "Open VTU Paper & Research Authors",
+        label: "Open VTU Paper",
         category: "Documentation",
         hotkey: "T",
         icon: <GraduationCap className="size-4 text-[#A78BFA]" />,
