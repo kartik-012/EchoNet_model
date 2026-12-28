@@ -1,8 +1,9 @@
 import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, GraduationCap, Building, FileText, Mail } from "lucide-react";
-import { GithubIcon } from "../ui/GithubIcon";
-import { GlassCard } from "../ui/GlassCard";
+import { X, GraduationCap, Download, ExternalLink, FileText } from "lucide-react";
+
+const PAPER_PDF_URL = "/reports/EchoNet_AI_Publication_Ready_Paper.pdf";
+const PAPER_FILENAME = "EchoNet_AI_Publication_Ready_Paper.pdf";
 
 interface AboutModalProps {
   isOpen: boolean;
@@ -19,178 +20,125 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
     return () => window.removeEventListener("keydown", handleKey);
   }, [isOpen, onClose]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
+
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label="EchoNet-AI Research Team and VTU Paper"
+          aria-label="EchoNet-AI VTU Publication Paper"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/82 backdrop-blur-md"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            initial={{ opacity: 0, scale: 0.97, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 14 }}
-            transition={{ type: "spring", stiffness: 320, damping: 28 }}
-            className="pacs-scroll relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[rgba(255,255,255,0.14)] bg-[#0B0B12] p-6 sm:p-8 shadow-2xl text-[#F5F5F7]"
+            exit={{ opacity: 0, scale: 0.97, y: 12 }}
+            transition={{ type: "spring", stiffness: 340, damping: 30 }}
+            className="relative flex flex-col w-full max-w-6xl h-[91vh] overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.14)] bg-[#070B13] shadow-2xl text-[#F5F5F7]"
           >
-            <button
-              type="button"
-              onClick={onClose}
-              className="absolute top-5 right-5 flex size-10 items-center justify-center rounded-xl text-[#A1A1B0] hover:text-white hover:bg-[rgba(255,255,255,0.08)] cursor-pointer transition-colors"
-              aria-label="Close Research Team Modal"
-            >
-              <X className="size-5" />
-            </button>
-
-            <div className="flex items-center gap-3 mb-6">
-              <div className="flex size-10 items-center justify-center rounded-xl border border-[rgba(134,85,255,0.4)] bg-[rgba(134,85,255,0.1)] text-[#8655FF]">
-                <GraduationCap className="size-5" />
-              </div>
-              <div>
-                <span className="font-mono text-[11px] font-medium text-[#8655FF] uppercase tracking-wider">
-                  Academic Major Project &amp; Research Attribution
-                </span>
-                <h3 className="text-[22px] font-medium text-[#F5F5F7]">
-                  EchoNet-AI Research Team
-                </h3>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-              <GlassCard interactive className="p-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-[#8655FF] uppercase tracking-wider">
-                      Lead Author &amp; Developer
-                    </span>
-                    <span className="font-mono text-[11px] text-[#A78BFA]">USN: 2JI23CI016</span>
-                  </div>
-                  <h4 className="mt-1 text-[16px] font-medium text-[#F5F5F7]">Kartik Raikar</h4>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[#A1A1B0]">
-                    Dept. of CSE (AI &amp; ML). Designed the 3D-CNN spatiotemporal kinematic model, attention U-Net, and WebGL diagnostic workstation.
-                  </p>
+            {/* Top Viewer Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[rgba(255,255,255,0.1)] bg-[#0A101C] shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[rgba(56,189,248,0.35)] bg-[rgba(56,189,248,0.1)] text-[#38BDF8]">
+                  <GraduationCap className="size-5" />
                 </div>
-                <div className="mt-3 pt-2 border-t border-[rgba(255,255,255,0.06)] flex items-center gap-1.5 font-mono text-[11px] text-[#7FD6FF]">
-                  <Mail className="size-3 text-[#A1A1B0]" />
-                  <a href="mailto:kartikraikar2005@gmail.com" className="hover:underline">
-                    kartikraikar2005@gmail.com
-                  </a>
-                </div>
-              </GlassCard>
-
-              <GlassCard interactive className="p-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-[#8655FF] uppercase tracking-wider">
-                      Co-Author &amp; Research Scholar
-                    </span>
-                    <span className="font-mono text-[11px] text-[#A78BFA]">USN: 2JI23CI001</span>
-                  </div>
-                  <h4 className="mt-1 text-[16px] font-medium text-[#F5F5F7]">Abhay Patange</h4>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[#A1A1B0]">
-                    Dept. of CSE (AI &amp; ML). Implemented DICOM ingestion pipelines, kinematic optical flow tracking, and spatiotemporal QC preprocessing.
-                  </p>
-                </div>
-                <div className="mt-3 pt-2 border-t border-[rgba(255,255,255,0.06)] flex items-center gap-1.5 font-mono text-[11px] text-[#7FD6FF]">
-                  <Mail className="size-3 text-[#A1A1B0]" />
-                  <a href="mailto:abhay87927@gmail.com" className="hover:underline">
-                    abhay87927@gmail.com
-                  </a>
-                </div>
-              </GlassCard>
-
-              <GlassCard interactive className="p-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-[#8655FF] uppercase tracking-wider">
-                      Co-Author &amp; Research Scholar
-                    </span>
-                    <span className="font-mono text-[11px] text-[#A78BFA]">USN: 2JI24CI403</span>
-                  </div>
-                  <h4 className="mt-1 text-[16px] font-medium text-[#F5F5F7]">Chinmayi Magdum</h4>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[#A1A1B0]">
-                    Dept. of CSE (AI &amp; ML). Conducted CAMUS cross-cohort clinical validation, volume-time curve mathematical integration, and statistical evaluation.
-                  </p>
-                </div>
-                <div className="mt-3 pt-2 border-t border-[rgba(255,255,255,0.06)] flex items-center gap-1.5 font-mono text-[11px] text-[#7FD6FF]">
-                  <Mail className="size-3 text-[#A1A1B0]" />
-                  <a href="mailto:chinmayimagdum2005@gmail.com" className="hover:underline">
-                    chinmayimagdum2005@gmail.com
-                  </a>
-                </div>
-              </GlassCard>
-
-              <GlassCard interactive className="p-4 flex flex-col justify-between">
-                <div>
-                  <span className="font-mono text-[10px] text-[#4C8DFF] uppercase tracking-wider">
-                    Academic Project Guide
+                <div className="min-w-0">
+                  <span className="block font-mono text-[10.5px] font-medium text-[#38BDF8] uppercase tracking-wider">
+                    VTU Publication Paper · 7 Pages · PDF Preview
                   </span>
-                  <h4 className="mt-1 text-[16px] font-medium text-[#F5F5F7]">Dr. Poorna Chandra S</h4>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[#A1A1B0]">
-                    Associate Professor &amp; Project Guide, Dept. of CSE (AI &amp; ML). Supervised mathematical Simpson consensus, cardiac kinematics formalization, and manuscript drafting.
-                  </p>
+                  <h3 className="truncate text-[15px] sm:text-[17px] font-medium text-[#F5F5F7]">
+                    EchoNet-AI: Automated Cardiac Ejection Fraction Estimation Using Deep Learning
+                  </h3>
                 </div>
-                <div className="mt-3 pt-2 border-t border-[rgba(255,255,255,0.06)] flex items-center gap-1.5 font-mono text-[11px] text-[#7FD6FF]">
-                  <Mail className="size-3 text-[#A1A1B0]" />
-                  <a href="mailto:drpoornachandra@jainbgm.in" className="hover:underline">
-                    drpoornachandra@jainbgm.in
-                  </a>
-                </div>
-              </GlassCard>
-            </div>
-
-            <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[rgba(0,0,0,0.3)] p-4 mb-6">
-              <div className="flex items-center gap-2.5 text-[#F5F5F7]">
-                <Building className="size-4 text-[#8655FF]" />
-                <h5 className="text-[14px] font-medium">
-                  Jain College of Engineering, Belagavi – 590014
-                </h5>
               </div>
-              <p className="mt-1 text-[12px] text-[#A1A1B0]">
-                Affiliated to Visvesvaraya Technological University (VTU), Belagavi, Karnataka
-              </p>
-              <p className="font-mono text-[10px] text-[#A1A1B0]/70 mt-1">
-                B.E. Final Year Major Project · Academic Year 2026–2027 · DrillBit Plagiarism Check: 8% (Verified)
-              </p>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={PAPER_PDF_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-[12.5px] font-medium text-[#E2E8F0] hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.28)] transition-colors cursor-pointer"
+                >
+                  <ExternalLink className="size-3.5 text-[#38BDF8]" />
+                  <span className="hidden sm:inline">Open Full</span>
+                </a>
+
+                <a
+                  href={PAPER_PDF_URL}
+                  download={PAPER_FILENAME}
+                  className="flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0EA5E9] hover:bg-[#38BDF8] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#06101F] transition-colors cursor-pointer"
+                >
+                  <Download className="size-3.5" />
+                  <span>Download PDF</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex size-9 items-center justify-center rounded-lg border border-[rgba(255,255,255,0.1)] text-[#A1A1B0] hover:text-white hover:bg-[rgba(255,255,255,0.08)] cursor-pointer transition-colors"
+                  aria-label="Close VTU Paper Viewer"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[rgba(255,255,255,0.08)]">
-              <a
-                href="/reports/EchoNet_AI_Clean_Technical_Paper.docx"
-                download="EchoNet_AI_Clean_Technical_Paper.docx"
-                className="flex min-h-10 items-center gap-2 rounded-full border border-[rgba(134,85,255,0.5)] bg-[#8655FF] px-5 py-2 text-[13px] font-medium text-white shadow-lg shadow-violet-500/25 transition-transform hover:scale-105 cursor-pointer"
+            {/* Embedded PDF Document Viewport */}
+            <div className="relative flex-1 min-h-0 bg-[#141821]">
+              <object
+                data={`${PAPER_PDF_URL}#view=FitH&toolbar=1&navpanes=0`}
+                type="application/pdf"
+                aria-label="EchoNet-AI Publication Ready Paper PDF"
+                className="block h-full w-full"
               >
-                <FileText className="size-4" />
-                <span>Download Paper (.docx)</span>
-              </a>
-
-              <a
-                href="/reports/EchoNet_AI_Clean_Technical_Paper.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-10 items-center gap-2 rounded-full border border-[rgba(255,255,255,0.18)] bg-[rgba(255,255,255,0.06)] px-4 py-2 text-[13px] text-[#F5F5F7] hover:border-[rgba(255,255,255,0.35)] cursor-pointer"
-              >
-                <FileText className="size-4 text-[#7FD6FF]" />
-                <span>View Formatted PDF</span>
-              </a>
-
-              <a
-                href="https://github.com/kartik-012/EchoNet_model"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-10 items-center gap-2 rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-4 py-2 text-[13px] text-[#A1A1B0] hover:border-[rgba(255,255,255,0.25)] hover:text-white cursor-pointer"
-              >
-                <GithubIcon className="size-4" />
-                <span>GitHub</span>
-              </a>
+                <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-8 text-center">
+                  <div className="flex size-14 items-center justify-center rounded-2xl border border-[rgba(56,189,248,0.3)] bg-[rgba(56,189,248,0.1)] text-[#38BDF8]">
+                    <FileText className="size-7" />
+                  </div>
+                  <div className="max-w-md space-y-1.5">
+                    <h4 className="text-[17px] font-medium text-[#F5F5F7]">
+                      Inline PDF preview is not supported in this browser
+                    </h4>
+                    <p className="text-[13px] text-[#94A3B8]">
+                      Open or download the formatted publication manuscript directly using the buttons below.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <a
+                      href={PAPER_PDF_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(255,255,255,0.18)] bg-[rgba(255,255,255,0.06)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[rgba(255,255,255,0.12)]"
+                    >
+                      <ExternalLink className="size-4 text-[#38BDF8]" />
+                      <span>Open Paper in New Tab</span>
+                    </a>
+                    <a
+                      href={PAPER_PDF_URL}
+                      download={PAPER_FILENAME}
+                      className="flex min-h-10 items-center gap-2 rounded-lg bg-[#0EA5E9] hover:bg-[#38BDF8] px-4 py-2 text-[13px] font-semibold text-[#06101F]"
+                    >
+                      <Download className="size-4" />
+                      <span>Download PDF</span>
+                    </a>
+                  </div>
+                </div>
+              </object>
             </div>
           </motion.div>
         </motion.div>
