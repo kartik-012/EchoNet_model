@@ -241,7 +241,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-[#A1A1B0] hover:bg-[rgba(255,255,255,0.04)]"
               >
                 <GraduationCap className="size-4 text-[#A78BFA]" />
-                <span>VTU Paper & Author</span>
+                <span>VTU Paper</span>
               </button>
             </div>
           </motion.div></dialog>
