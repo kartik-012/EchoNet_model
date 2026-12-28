@@ -173,12 +173,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   }, [commands, query]);
 
   useEffect(() => {
-    if (isOpen) {
-      setQuery("");
-      setSelectedIndex(0);
-      const timer = setTimeout(() => inputRef.current?.focus(), 40);
-      return () => clearTimeout(timer);
-    }
+    if (!isOpen) return;
+    setQuery("");
+    setSelectedIndex(0);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const timer = setTimeout(() => inputRef.current?.focus(), 40);
+    return () => {
+      clearTimeout(timer);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -192,14 +196,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
-      } else if (e.key === "ArrowDown") {
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev + 1) % Math.max(1, filtered.length));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setSelectedIndex(
-          (prev) => (prev - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length)
-        );
+        if (!filtered.length) return;
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        setSelectedIndex((prev) => {
+          for (let offset = 1; offset <= filtered.length; offset++) {
+            const next = (prev + step * offset + filtered.length) % filtered.length;
+            if (!filtered[next].disabled) return next;
+          }
+          return prev;
+        });
       } else if (e.key === "Enter") {
         e.preventDefault();
         const item = filtered[selectedIndex];
