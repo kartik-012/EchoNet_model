@@ -156,6 +156,10 @@ def list_sample_videos():
 
 @app.post("/api/predict_sample")
 def predict_sample(filename: str):
-    result = process_echocardiogram(str(sample_path(filename)), original_filename=filename, dataset=True)
-    result["filename"] = filename
-    return result
+    path = sample_path(filename)
+    try:
+        result = process_echocardiogram(str(path), original_filename=filename, dataset=True)
+        result["filename"] = filename
+        return result
+    except Exception as exc:
+        raise HTTPException(500, "Inference failed. Check the model and study format.") from exc
