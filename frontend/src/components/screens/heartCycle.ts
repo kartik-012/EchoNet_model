@@ -65,13 +65,21 @@ export function createHeart(canvas: HTMLCanvasElement, image: HTMLImageElement) 
     squeezed.setXYZ(i, b.x, b.y, b.z);
   }
   geometry.morphAttributes.position = [squeezed];
-  const map = new Texture(image);
+  let map = new Texture(image);
   map.colorSpace = SRGBColorSpace;
   map.needsUpdate = true;
   const material = new MeshBasicMaterial({ map });
   const heart = new Mesh(geometry, material);
   scene.add(heart);
   return {
+    upgrade(full: HTMLImageElement) {
+      const previous = map;
+      map = new Texture(full);
+      map.colorSpace = SRGBColorSpace;
+      map.needsUpdate = true;
+      material.map = map;
+      previous.dispose();
+    },
     draw(strength: number) {
       heart.morphTargetInfluences![0] = strength;
       renderer.render(scene, camera);

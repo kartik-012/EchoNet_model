@@ -97,6 +97,15 @@ export function FlowHeart({ active }: { active: boolean }) {
     canvas.addEventListener("webglcontextrestored", restored);
     document.addEventListener("visibilitychange", restart);
     animate.current = restart;
+    // Upgrade the texture in place without resetting the beat or the user's pause.
+    const full = new Image();
+    full.decoding = "async";
+    full.onload = () => {
+      if (heart) heart.upgrade(full);
+      else img.src = full.src;
+      restart();
+    };
+    full.src = "/models/ventricle.png";
     select.current = (pump) => {
       state.ms = (pump ? filling : 0) + (run.current ? 0 : 275);
       if (!run.current) {
@@ -107,6 +116,7 @@ export function FlowHeart({ active }: { active: boolean }) {
     };
     restart();
     return () => {
+      full.onload = null;
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", restart);
       canvas.removeEventListener("webglcontextlost", lost);
@@ -131,7 +141,10 @@ export function FlowHeart({ active }: { active: boolean }) {
             ref={image}
             onLoad={() => setLoaded(true)}
             alt="Illustrative cutaway of the heart"
-            src="/models/ventricle.png"
+            src="/models/ventricle-start.webp"
+            onError={(event) => {
+              if (!event.currentTarget.src.endsWith(".png")) event.currentTarget.src = "/models/ventricle.png";
+            }}
           />
           <canvas className="ps-mesh" ref={surface} width="1000" height="1000" aria-hidden="true" />
           <canvas ref={flow} width="840" height="840" aria-hidden="true" />

@@ -352,6 +352,10 @@ export function DashboardScreen({
     [pending, busy] = useState(false),
     [error, fail] = useState("");
   const run = active && !confirm && ["Clinical", "Grad-CAM", "Compare"].includes(mode);
+  useEffect(() => {
+    const preview = new Image();
+    preview.src = "/models/ventricle-start.webp";
+  }, []);
   const p = usePlayer(run, s.cineloopFrames?.length || 32),
     q = usePlayer(run && mode === "Compare" && !linked && !!compare, compare?.cineloopFrames?.length || 32);
   const request = useRef<AbortController | null>(null);
