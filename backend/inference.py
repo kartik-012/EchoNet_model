@@ -121,7 +121,7 @@ def get_model():
         _model = _gradcam = HostedR3D(MODEL_PATH, _embedding_holder)
         return _model, _gradcam
     model = EFPredictor3D().to(DEVICE)
-    state_dict = torch.load(MODEL_PATH, map_location=DEVICE)
+    state_dict = torch.load(MODEL_PATH, map_location=DEVICE, weights_only=True)
     model.load_state_dict(state_dict)
     model.eval().requires_grad_(False)
 
