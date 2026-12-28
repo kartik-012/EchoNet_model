@@ -269,7 +269,7 @@ function Validation() {
             {t}
           </button>
         ))}
-        <a href="/reports/EchoNet_AI_Clean_Technical_Paper.pdf" target="_blank" rel="noreferrer">
+        <a href="/reports/EchoNet_AI_Publication_Ready_Paper.pdf" target="_blank" rel="noreferrer">
           <BookOpen /> View research paper
         </a>
       </div>
