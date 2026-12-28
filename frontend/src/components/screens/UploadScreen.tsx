@@ -70,10 +70,16 @@ function Signal({frames}:{frames:string[]}){
     if(!ctx)return;
     const bins=Array(24).fill(0);
     (async()=>{
-      for(const src of frames){
-        const img=new Image();img.src=src;
-        await img.decode();
-        if(cancelled)return;
+      const imgs = await Promise.all(
+        frames.map(async src => {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          return img;
+        }),
+      );
+      if(cancelled)return;
+      for(const img of imgs){
         ctx.drawImage(img,0,0,48,48);
         const pixels=ctx.getImageData(0,0,48,48).data;
         for(let i=0;i<pixels.length;i+=4){
