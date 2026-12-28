@@ -790,10 +790,10 @@ def build_report(sampled_bgr, raw_frame_count, media_type, raw_pred, cam,
         "similar_cases": similar_cases,
         "similar_precedents": [
             {
-                "reference_id": sc.get("patient_id", "REF-001"),
-                "confirmed_ef": f"{sc.get('ef', 58.0):.1f}%",
-                "similarity": f"{sc.get('similarity', 99.0):.1f}%",
-                "outcome": sc.get("outcome", "Normal / Preserved")
+                "reference_id": sc.get("case_id", "REF-001"),
+                "confirmed_ef": f"{float(sc.get('actual_ef', predicted_ef)):.1f}%",
+                "similarity": str(sc.get("similarity_score", "99.0%")),
+                "outcome": sc.get("clinical_cohort", "Normal / Preserved")
             }
             for sc in similar_cases
         ] if similar_cases else [
