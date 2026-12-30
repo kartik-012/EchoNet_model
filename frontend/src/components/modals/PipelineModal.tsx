@@ -29,6 +29,8 @@ const PIPELINE_STEPS = [
 export const PipelineModal: React.FC<PipelineModalProps> = ({ isOpen, onClose, header }) => {
   const [activeStepId, setActiveStepId] = useState<number>(1);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = React.useRef<number>();
+  useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
   const currentStep =
     PIPELINE_STEPS.find((s) => s.id === activeStepId) || PIPELINE_STEPS[0];
@@ -51,7 +53,8 @@ export const PipelineModal: React.FC<PipelineModalProps> = ({ isOpen, onClose, h
     navigator.clipboard?.writeText(currentStep.codeSnippet).then(()=>{
     notify("PyTorch kernel copied");
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 1600);
     }).catch(()=>notify("Clipboard unavailable")) ?? notify("Clipboard unavailable");
   };
 
