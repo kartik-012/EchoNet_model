@@ -82,7 +82,9 @@ def sample_path(filename: str):
 
 @contextmanager
 def staged(file: UploadFile):
-    suffix = Path(file.filename or "").suffix.lower()
+    if not file.filename or not file.filename.strip():
+        raise HTTPException(400, "Missing filename. Choose a supported echo video or image.")
+    suffix = Path(file.filename).suffix.lower()
     if suffix == ".dcm":
         raise HTTPException(415, "DICOM (.dcm) upload requires pydicom. Export as MP4 or AVI and retry.")
     if suffix not in FORMATS:
