@@ -333,13 +333,13 @@ export async function fetchBackendSamples(): Promise<string[]> {
   const timeoutId = setTimeout(() => controller.abort(), 12000);
   try {
     const res = await fetch(apiOrigin + "/api/samples", { signal: controller.signal });
-    clearTimeout(timeoutId);
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data?.samples) ? data.samples : [];
   } catch {
-    clearTimeout(timeoutId);
     return [];
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
