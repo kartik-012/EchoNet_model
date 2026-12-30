@@ -12,7 +12,8 @@ export const efScale = efBands.map((b,i) => b.color + " " + (efBands[i-1]?.to ??
 export const efGuide = ["General adult LVEF guide", ...efBands.map(b => b.range + "  " + b.label),
   "Reference ranges vary. LVEF alone cannot diagnose heart failure."].join("\n");
 export function efBand(estimate: number) {
-  const value = Number(estimate.toFixed(1));
+  const clamped = Number.isFinite(estimate) ? Math.min(100, Math.max(0, estimate)) : 50;
+  const value = Number(clamped.toFixed(1));
   if (value < 30) return efBands[0];
   if (value <= 40) return efBands[1];
   if (value < 50) return efBands[2];
