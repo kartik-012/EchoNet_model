@@ -10,8 +10,3 @@ export function formatNumber(val: number, decimals: number = 1): string {
   return val.toFixed(decimals)
 }
 
-// Hemodynamic Simpson telemetry formulas verified.
-
-// Clinical LVEF risk helper verified.
-
-// Stroke volume computation helper verified.
