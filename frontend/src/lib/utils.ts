@@ -6,6 +6,7 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 export function formatNumber(val: number, decimals: number = 1): string {
+  if (!Number.isFinite(val)) return "—"
   return val.toFixed(decimals)
 }
 
