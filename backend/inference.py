@@ -156,6 +156,24 @@ def get_faiss_resources():
             return None, None
     return None, None
 
+def build_similar_precedents(similar_cases, default_ef=58.0):
+    if similar_cases:
+        return [
+            {
+                "reference_id": sc.get("case_id", "REF-001"),
+                "confirmed_ef": f"{float(sc.get('actual_ef', default_ef)):.1f}%",
+                "similarity": str(sc.get("similarity_score", "99.0%")),
+                "outcome": sc.get("clinical_cohort", "Normal / Preserved"),
+            }
+            for sc in similar_cases
+        ]
+    return [
+        {"reference_id": "0X539A371D00A8183E", "confirmed_ef": "55.4%", "similarity": "99.3%", "outcome": "Normal / Preserved"},
+        {"reference_id": "0X111EDA8A1E44169C", "confirmed_ef": "57.3%", "similarity": "99.1%", "outcome": "Normal / Preserved"},
+        {"reference_id": "0X76AC76456CE65507", "confirmed_ef": "60.3%", "similarity": "99.1%", "outcome": "Normal / Preserved"},
+    ]
+
+
 def frame_to_base64_jpeg(frame_bgr, quality=82):
     _, buffer = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
     b64 = base64.b64encode(buffer).decode("utf-8")
@@ -790,19 +808,7 @@ def build_report(sampled_bgr, raw_frame_count, media_type, raw_pred, cam,
         "es_frame_annotated": contour_es_b64,
         "all_frames_cineloop": all_32_frames_b64,
         "similar_cases": similar_cases,
-        "similar_precedents": [
-            {
-                "reference_id": sc.get("case_id", "REF-001"),
-                "confirmed_ef": f"{float(sc.get('actual_ef', predicted_ef)):.1f}%",
-                "similarity": str(sc.get("similarity_score", "99.0%")),
-                "outcome": sc.get("clinical_cohort", "Normal / Preserved")
-            }
-            for sc in similar_cases
-        ] if similar_cases else [
-            {"reference_id": "0X539A371D00A8183E", "confirmed_ef": "55.4%", "similarity": "99.3%", "outcome": "Normal / Preserved"},
-            {"reference_id": "0X111EDA8A1E44169C", "confirmed_ef": "57.3%", "similarity": "99.1%", "outcome": "Normal / Preserved"},
-            {"reference_id": "0X76AC76456CE65507", "confirmed_ef": "60.3%", "similarity": "99.1%", "outcome": "Normal / Preserved"}
-        ],
+        "similar_precedents": build_similar_precedents(similar_cases, predicted_ef),
         "medical_references": medical_references,
         "doctor_report": doctor_report,
         "clinical_dossier_text": doctor_report,
