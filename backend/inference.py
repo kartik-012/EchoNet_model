@@ -99,10 +99,12 @@ def get_ground_truth_map():
             df = pd.read_csv(FILELIST_PATH)
             for _, r in df.iterrows():
                 fn = str(r['FileName']).strip().upper()
+                def _finite(val):
+                    return float(val) if not pd.isna(val) and np.isfinite(float(val)) else None
                 _ground_truth_map[fn] = {
-                    'EF': float(r['EF']) if not pd.isna(r['EF']) else None,
-                    'EDV': float(r['EDV']) if not pd.isna(r['EDV']) else None,
-                    'ESV': float(r['ESV']) if not pd.isna(r['ESV']) else None,
+                    'EF': _finite(r['EF']),
+                    'EDV': _finite(r['EDV']),
+                    'ESV': _finite(r['ESV']),
                 }
         except Exception as e:
             print("Notice: FileList.csv load exception:", e)
