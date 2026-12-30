@@ -313,7 +313,6 @@ export async function checkBackendHealth(): Promise<BackendHealthStatus> {
   const timeoutId = setTimeout(() => controller.abort(), publicDemo ? 120000 : 1800);
   try {
     const res = await fetch(apiOrigin + "/api/health", { signal: controller.signal });
-    clearTimeout(timeoutId);
     if (!res.ok) return { checking: false, online: false };
     const data = await res.json();
     return {
@@ -323,8 +322,9 @@ export async function checkBackendHealth(): Promise<BackendHealthStatus> {
       architecture: data?.architecture,
     };
   } catch {
-    clearTimeout(timeoutId);
     return { checking: false, online: false };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
