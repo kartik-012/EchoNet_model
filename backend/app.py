@@ -1,4 +1,5 @@
 import os
+import os
 from pathlib import Path
 import tempfile
 from contextlib import contextmanager, asynccontextmanager
@@ -35,7 +36,7 @@ app = FastAPI(title="EchoCard-AI Clinical PACS Diagnostic Intelligence Platform"
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[o.strip() for o in os.getenv("FRONTEND_ORIGIN", "*").split(",") if o.strip()],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
