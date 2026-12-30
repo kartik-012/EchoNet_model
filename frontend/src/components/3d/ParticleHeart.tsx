@@ -6,7 +6,6 @@ import { Flow, Particles } from "./Inspection";
 import { landmarks, type Inspection } from "./landmarks";
 import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
 
 import { useHeartAsset } from "./heartAsset";
 import { sampleCardiacCycle } from "./cardiacCycle";
@@ -475,7 +474,6 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
   const arteries = useRef<(THREE.Mesh | null)[]>([]);
   const ends = useRef<THREE.Mesh>(null);
   const size = useThree((state) => state.size);
-  const reduced = useReducedMotion();
   const projected = useMemo(() => new THREE.Vector3(), []);
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, -1), 2), []);
   const locked = useRef(false);
