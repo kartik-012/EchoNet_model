@@ -533,7 +533,7 @@ export const ParticleHeart: React.FC<ParticleHeartProps> = ({
       branches.forEach((g) => g.dispose());
       material.dispose();
     };
-  }, [geometry, material, vessels, onReady]);
+  }, [geometry, material, vessels, branches]);
 
   useFrame(({ camera, pointer, clock }, dt) => {
     const model = heart.current!;
